@@ -198,7 +198,8 @@
    "c": [
     23.6,
     46.8
-   ]
+   ],
+   "area": true
   },
   "helsinki": {
    "n": "Helsinki",
@@ -261,7 +262,8 @@
    "c": [
     50,
     28.5
-   ]
+   ],
+   "area": true
   },
   "odessa": {
    "n": "Odessa",
@@ -275,21 +277,24 @@
    "c": [
     38,
     48.2
-   ]
+   ],
+   "area": true
   },
   "volga": {
    "n": "Volga",
    "c": [
     46.03,
     51.53
-   ]
+   ],
+   "area": true
   },
   "pripet": {
    "n": "Pripet Marshes",
    "c": [
     27.5,
     52.05
-   ]
+   ],
+   "area": true
   },
   "gibraltar": {
    "n": "Gibraltar",
@@ -345,7 +350,8 @@
    "c": [
     20.5,
     40
-   ]
+   ],
+   "area": true
   },
   "barrani": {
    "n": "Sidi Barrani",
@@ -577,13 +583,97 @@
     13.09,
     47.72
    ]
+  },
+  "lublin": {
+   "n": "Lublin",
+   "c": [
+    22.57,
+    51.25
+   ]
+  },
+  "siedlce": {
+   "n": "Siedlce",
+   "c": [
+    22.3,
+    52.17
+   ]
+  },
+  "suwalki": {
+   "n": "Suwalki",
+   "c": [
+    22.93,
+    54.1
+   ]
+  },
+  "alytus": {
+   "n": "Alytus",
+   "c": [
+    24.05,
+    54.4
+   ]
+  },
+  "zamosc": {
+   "n": "Zamosc",
+   "c": [
+    23.25,
+    50.72
+   ]
+  },
+  "vladimir": {
+   "n": "Vladimir-Volynski",
+   "c": [
+    24.32,
+    50.85
+   ]
+  },
+  "graz": {
+   "n": "Graz",
+   "c": [
+    15.44,
+    47.07
+   ]
+  },
+  "barcs": {
+   "n": "Barcs",
+   "c": [
+    17.46,
+    45.96
+   ]
+  },
+  "vrsac": {
+   "n": "Vrsac",
+   "c": [
+    21.3,
+    45.12
+   ]
+  },
+  "vaasa": {
+   "n": "Vaasa",
+   "c": [
+    21.6,
+    63.1
+   ]
+  },
+  "tepelene": {
+   "n": "Tepelene",
+   "c": [
+    20.1,
+    40.25
+   ]
+  },
+  "kalpaki": {
+   "n": "Kalpaki",
+   "c": [
+    20.63,
+    39.88
+   ]
   }
  },
  "scenes": [
   {
    "p": 713,
    "d": "1940-06-17",
-   "t": "Moscow congratulates, then takes",
+   "t": "Moscow congratulates and takes",
    "s": "As France collapses, Molotov congratulates the German ambassador and announces Soviet action in the Baltic States.",
    "at": [
     "moscow",
@@ -624,7 +714,7 @@
    "p": 714.55,
    "d": "1940-06-28",
    "t": "Ultimatum to Rumania",
-   "s": "Stalin demands Bessarabia and northern Bucovina. Berlin tells Bucharest to yield, because it needs Rumanian oil more than it needs a quarrel.",
+   "s": "Stalin demands Bessarabia and northern Bucovina. Berlin, fearing for its Rumanian oil, tells Bucharest to yield.",
    "at": [
     "kishinev",
     "czernowitz",
@@ -657,7 +747,7 @@
    "go": []
   },
   {
-   "p": 716,
+   "p": 716.42,
    "d": "1939-10-18",
    "t": "Flashback: Poland as a springboard",
    "s": "Weeks after the pact with Stalin, Hitler tells the Army to treat conquered Poland as an assembly area for later operations.",
@@ -671,15 +761,16 @@
    "p": 716.6,
    "d": "1940-07-29",
    "t": "The decision to turn east",
-   "s": "With France beaten, Hitler talks of attacking Russia that autumn. His staff argue him into the spring of 1941.",
+   "s": "With France beaten, Hitler talks of attacking Russia that autumn. Keitel argues him into waiting until spring 1941.",
    "at": [
-    "berlin",
+    "berghof",
     "moscow"
    ],
-   "go": []
+   "go": [],
+   "note": "Shirer gives no place. Witnesses at Nuremberg put Jodl’s staff briefing of July 29 in Bavaria, not Berlin."
   },
   {
-   "p": 717.5,
+   "p": 717.4,
    "d": "1940-07-31",
    "t": "Berghof conference: Russia must go",
    "s": "Hitler tells his Army chiefs that destroying Russia removes Britain’s last hope. Target: spring 1941.",
@@ -719,16 +810,21 @@
     ],
     [
      "kiev",
+     "moscow",
+     "g"
+    ],
+    [
+     "kiev",
      "baku",
      "g"
     ]
    ]
   },
   {
-   "p": 718.5,
+   "p": 718.57,
    "d": "1940-08-26",
    "t": "Build-up East begins",
-   "s": "Ten infantry and two armored divisions are ordered from the West to Poland, placed so they can also reach the Rumanian oil.",
+   "s": "Ten infantry and two armored divisions are ordered from the West to Poland, with the tanks placed to reach the Rumanian oil.",
    "at": [
     "paris",
     "warsaw",
@@ -770,7 +866,7 @@
     [
      "vienna",
      "bucharest",
-     "G"
+     "g"
     ]
    ]
   },
@@ -786,11 +882,12 @@
    "go": []
   },
   {
-   "p": 720.85,
+   "p": 720.77,
    "d": "1940-09-26",
    "t": "German troops in Finland, a pact with Japan",
    "s": "Moscow learns of German landings in Finnish ports and of the Tripartite Pact, signed in Berlin on September 27.",
    "at": [
+    "vaasa",
     "helsinki",
     "narvik",
     "berlin",
@@ -843,7 +940,7 @@
     [
      "london",
      "berlin",
-     "t"
+     "B"
     ]
    ]
   },
@@ -864,15 +961,33 @@
    "go": []
   },
   {
-   "p": 728.3,
-   "d": "1940-12-18",
-   "t": "Directive No. 21: Barbarossa",
-   "s": "Hitler orders the Army to be ready by May 15, 1941 to crush Russia in one quick campaign.",
+   "p": 728.35,
+   "d": "1940-12-05",
+   "t": "Hitler approves the Army plan",
+   "s": "He wants the Red Army broken on both sides of the Pripet Marshes; Moscow, he says, is not important. A mountain division at Narvik is to cross Sweden and attack in the Arctic.",
    "at": [
     "berlin",
-    "moscow",
+    "pripet",
     "narvik",
-    "petsamo"
+    "petsamo",
+    "moscow"
+   ],
+   "go": [
+    [
+     "narvik",
+     "petsamo",
+     "g"
+    ]
+   ]
+  },
+  {
+   "p": 728.66,
+   "d": "1940-12-18",
+   "t": "Directive No. 21: Barbarossa",
+   "s": "Hitler orders the armed forces to be ready by May 15, 1941 to crush Russia in one quick campaign.",
+   "at": [
+    "berlin",
+    "moscow"
    ],
    "go": []
   },
@@ -891,7 +1006,8 @@
     "pripet",
     "murmansk",
     "archangel",
-    "volga"
+    "volga",
+    "helsinki"
    ],
    "go": [
     [
@@ -910,12 +1026,12 @@
      "g"
     ],
     [
-     "lwow",
+     "lublin",
      "kiev",
      "g"
     ],
     [
-     "kishinev",
+     "bucharest",
      "odessa",
      "g"
     ],
@@ -923,11 +1039,16 @@
      "petsamo",
      "murmansk",
      "g"
+    ],
+    [
+     "helsinki",
+     "leningrad",
+     "g"
     ]
    ]
   },
   {
-   "p": 730.35,
+   "p": 730.5,
    "d": "1940-12-27",
    "t": "Raeder: the Mediterranean chance is gone",
    "s": "The admiral reports that the opening against Britain in the eastern Mediterranean and North Africa has closed.",
@@ -972,7 +1093,8 @@
      "hendaye",
      "t"
     ]
-   ]
+   ],
+   "note": "Shirer says nothing was signed. A secret protocol, known later, committed Spain to join the war at a date of its own choosing."
   },
   {
    "p": 732.5,
@@ -1005,7 +1127,12 @@
    ],
    "go": [
     [
-     "epirus",
+     "tepelene",
+     "kalpaki",
+     "A"
+    ],
+    [
+     "kalpaki",
      "athens",
      "g"
     ]
@@ -1014,8 +1141,8 @@
   {
    "p": 734,
    "d": "1940-11-04",
-   "t": "Directive No. 18: plug the gaps",
-   "s": "Italy is stalled in Egypt and beaten back in Greece. Hitler plans to take Gibraltar and to invade Greece through Bulgaria.",
+   "t": "War conference: plug the gaps",
+   "s": "Italy is stalled in Egypt and beaten back in Greece. Hitler plans to take Gibraltar and to invade Greece through Bulgaria. Directive No. 18 follows on November 12.",
    "at": [
     "berlin",
     "barrani",
@@ -1043,7 +1170,7 @@
    "p": 735.2,
    "d": "1940-11-14",
    "t": "The Navy says fight in Africa",
-   "s": "The naval staff calls Africa the foremost objective. Hitler, just finished with Molotov, still leans toward Russia.",
+   "s": "The naval staff calls Africa the foremost objective. Hitler, just finished with Molotov, still leans toward a showdown with Russia.",
    "at": [
     "berlin",
     "suez",
@@ -1084,7 +1211,7 @@
    ]
   },
   {
-   "p": 736.1,
+   "p": 736.2,
    "d": "1941-02-06",
    "t": "Spain stays out",
    "s": "A last letter to Franco arrives as the final Italian forces in Cyrenaica are lost. Franco calls the old understanding outdated.",
@@ -1116,7 +1243,7 @@
    ]
   },
   {
-   "p": 738.15,
+   "p": 738.25,
    "d": "1941-01-19",
    "t": "Mussolini comes to the Berghof",
    "s": "No reproaches for the defeats. Hitler lectures his guests on the danger from Russia without revealing his plan.",
@@ -1165,6 +1292,24 @@
    ]
   },
   {
+   "p": 739.97,
+   "d": "1941-03-04",
+   "t": "Prince Paul at the Berghof",
+   "s": "The Yugoslav regent is summoned in secret, threatened, and offered Salonika.",
+   "at": [
+    "berghof",
+    "belgrade",
+    "salonika"
+   ],
+   "go": [
+    [
+     "belgrade",
+     "berghof",
+     "t"
+    ]
+   ]
+  },
+  {
    "p": 740,
    "d": "1941-03-25",
    "t": "Yugoslavia signs",
@@ -1199,7 +1344,7 @@
      "g"
     ]
    ],
-   "note": "Shirer treats the delay as catastrophic. Many later historians give more weight to the late spring thaw and supply problems."
+   "note": "Shirer treats the delay as catastrophic. Many later historians give more weight to the late spring thaw and supply problems. Shirer rejects the thaw argument on page 745."
   },
   {
    "p": 742.35,
@@ -1214,12 +1359,17 @@
    ],
    "go": [
     [
-     "vienna",
+     "graz",
      "zagreb",
      "G"
     ],
     [
-     "budapest",
+     "barcs",
+     "belgrade",
+     "G"
+    ],
+    [
+     "vrsac",
      "belgrade",
      "G"
     ],
@@ -1234,13 +1384,13 @@
      "G"
     ]
    ],
-   "note": "The 17,000 deaths given for Belgrade is an early figure. Later estimates run well below that."
+   "note": "The arrows cover the first week, April 6 to 12. The 17,000 deaths given for Belgrade is an early figure; later estimates are mostly 2,000 to 4,000."
   },
   {
    "p": 742.62,
    "d": "1941-04-17",
    "t": "Yugoslavia surrenders",
-   "s": "Belgrade is occupied on April 13 and the remaining army capitulates at Sarajevo.",
+   "s": "Belgrade is occupied on April 13. The remaining army capitulates on the 17th.",
    "at": [
     "belgrade",
     "sarajevo"
@@ -1256,24 +1406,36 @@
      "sarajevo",
      "G"
     ]
-   ]
+   ],
+   "note": "Shirer places the surrender at Sarajevo. The armistice was signed in Belgrade."
   },
   {
    "p": 742.75,
    "d": "1941-04-27",
    "t": "Athens falls",
-   "s": "The northern Greek armies surrender on April 23. British forces escape by sea, and Crete is taken by airborne assault in late May.",
+   "s": "The northern Greek armies surrender on April 23. British forces escape by sea.",
    "at": [
-    "salonika",
     "athens",
-    "crete"
+    "salonika"
    ],
    "go": [
     [
      "salonika",
      "athens",
      "G"
-    ],
+    ]
+   ]
+  },
+  {
+   "p": 742.93,
+   "d": "1941-05-20",
+   "t": "Crete taken from the air",
+   "s": "German airborne troops take the island from the British by the end of May.",
+   "at": [
+    "crete",
+    "athens"
+   ],
+   "go": [
     [
      "athens",
      "crete",
@@ -1307,12 +1469,13 @@
     [
      "benghazi",
      "bardia",
-     "G"
+     "G",
+     2.4
     ]
    ]
   },
   {
-   "p": 743.7,
+   "p": 743.6,
    "d": "1941-05-04",
    "t": "Hitler’s victory speech",
    "s": "He mocks Churchill in the Reichstag. That same day Churchill is urging Roosevelt to bring America in.",
@@ -1325,24 +1488,26 @@
    "go": []
   },
   {
-   "p": 744.5,
+   "p": 744.6,
    "d": "1941-05-30",
    "t": "Raeder pleads for Suez",
    "s": "With Crete taken and Iraq in revolt against the British, he and Rommel want a decisive drive on Egypt.",
    "at": [
-    "habbaniya",
-    "bagdad",
     "suez",
+    "bardia",
+    "tobruk",
     "crete",
-    "tobruk"
+    "habbaniya",
+    "bagdad"
    ],
    "go": [
     [
-     "tobruk",
+     "bardia",
      "suez",
      "g"
     ]
-   ]
+   ],
+   "note": "By May 30 the Iraqi revolt had collapsed; an armistice followed on May 31."
   },
   {
    "p": 745,
@@ -1355,7 +1520,8 @@
     "berlin",
     "moscow"
    ],
-   "go": []
+   "go": [],
+   "note": "The directive itself is usually dated May 23."
   },
   {
    "p": 745.9,
@@ -1390,7 +1556,7 @@
     "berlin"
    ],
    "go": [],
-   "note": "Shirer dates the speech to early March. The address to senior commanders is usually dated March 30."
+   "note": "Shirer dates the speech to early March. The address to senior commanders is usually dated March 30. The written order followed on June 6."
   },
   {
    "p": 746.8,
@@ -1419,7 +1585,7 @@
    "go": []
   },
   {
-   "p": 749.8,
+   "p": 749.65,
    "d": "1941-05-10",
    "t": "Hess flies to Scotland",
    "s": "Hitler’s deputy takes off alone from Augsburg to seek peace with Britain through the Duke of Hamilton.",
@@ -1448,8 +1614,8 @@
    "go": []
   },
   {
-   "p": 752.35,
-   "d": "1941-06-10",
+   "p": 752.6,
+   "d": "1941-05-13",
    "t": "What Stalin made of it",
    "s": "He is convinced that the flight hides an Anglo-German deal against him. Berlin declares Hess deluded.",
    "at": [
@@ -1460,7 +1626,7 @@
    "go": []
   },
   {
-   "p": 753.5,
+   "p": 753.4,
    "d": "1941-04-13",
    "t": "Stalin keeps appeasing",
    "s": "At a Moscow station he embraces the German ambassador. Grain, oil and rubber keep flowing west on time.",
@@ -1518,7 +1684,7 @@
    "go": []
   },
   {
-   "p": 757.3,
+   "p": 757.1,
    "d": "1941-03-20",
    "t": "Warnings from Washington",
    "s": "An American attaché in Berlin has obtained the plan’s outline. Washington passes the substance to the Soviet ambassador.",
@@ -1545,7 +1711,8 @@
      "moscow",
      "t"
     ]
-   ]
+   ],
+   "note": "Hitler fixed June 22 only on April 30, by Shirer’s own account, so the April report cannot have rested on a settled date."
   },
   {
    "p": 758.5,
@@ -1556,13 +1723,14 @@
     "moscow",
     "berlin"
    ],
-   "go": []
+   "go": [],
+   "note": "Shirer runs a day late here: the statement was broadcast on June 13 and printed on June 14."
   },
   {
    "p": 759,
    "d": "1941-06-15",
    "t": "A gondola in Venice",
-   "s": "Ribbentrop warns Hungary but dodges Ciano’s question, saying only that Russia would be gone in eight weeks.",
+   "s": "Ribbentrop warns Hungary but dodges Ciano’s question, saying only that if Germany attacked, Stalin’s Russia would be gone in eight weeks.",
    "at": [
     "venice",
     "budapest",
@@ -1611,12 +1779,13 @@
    "p": 762.65,
    "d": "1941-06-21",
    "t": "Hitler writes to Mussolini",
-   "s": "From his new headquarters in East Prussia he explains the attack at last, and says that he feels free again.",
+   "s": "In a long letter he explains the attack at last, and says that he feels free again.",
    "at": [
-    "lair",
+    "berlin",
     "rome"
    ],
-   "go": []
+   "go": [],
+   "note": "Shirer has him writing at the Wolf’s Lair in East Prussia. He did not reach that headquarters until June 23 or 24."
   },
   {
    "p": 765,
@@ -1629,7 +1798,7 @@
    ],
    "go": [
     [
-     "lair",
+     "berlin",
      "rome",
      "t"
     ]
@@ -1655,6 +1824,21 @@
      "G"
     ],
     [
+     "suwalki",
+     "alytus",
+     "G"
+    ],
+    [
+     "siedlce",
+     "brest",
+     "G"
+    ],
+    [
+     "zamosc",
+     "vladimir",
+     "G"
+    ],
+    [
      "niemen",
      "riga",
      "g"
@@ -1665,7 +1849,7 @@
      "g"
     ],
     [
-     "lwow",
+     "vladimir",
      "kiev",
      "g"
     ]
@@ -1673,7 +1857,7 @@
    "note": "Napoleon’s crossing of the Niemen is usually dated June 24, 1812, not June 22."
   },
   {
-   "p": 765.7,
+   "p": 765.58,
    "d": "1941-07-03",
    "t": "“Won in fourteen days”",
    "s": "Whole Soviet armies are encircled, and Halder writes that the campaign is practically won.",

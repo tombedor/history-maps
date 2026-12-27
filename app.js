@@ -8,11 +8,11 @@ const day = d => new Date(d + 'T12:00'), nice = d => day(d).toLocaleDateString('
 const secs = t => { const m = t.trim().match(/^(?:(\d+):)?(\d{1,3}):(\d\d)$/); return m && +m[3] < 60 && (!m[1] || +m[2] < 60) ? (m[1] || 0) * 3600 + m[2] * 60 + +m[3] : null; };
 const load = () => { try { return JSON.parse(localStorage.getItem('hm-ch23')) || {}; } catch { return {}; } };
 const save = () => { try { localStorage.setItem('hm-ch23', JSON.stringify({ pos, set })); } catch {} };
-let ch, topo, status, forces, names, water, pos, set, view = d3.zoomIdentity, W = 0, H = 0;
+let ch, topo, status, forces, names, water, pos, set, view = d3.zoomIdentity, W = 0, H = 0, shown = -1;
 const svg = d3.select('#map'), land = svg.append('g'), over = svg.append('g').attr('id', 'over');
 const proj = d3.geoConicConformal().parallels([35, 60]).rotate([-20, 0]).center([0, 50]).scale(900).translate([0, 0]);
 const path = d3.geoPath(proj), calm = matchMedia('(prefers-reduced-motion: reduce)');
-const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); if (!$('mapbox').classList.contains('fly')) overlay(); });
+const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); $('tip').hidden = true; if (!$('mapbox').classList.contains('fly')) overlay(); });
 
 // Position is stored in the reference pagination; these convert to the reader's edition and recording.
 const span = () => (set.p1 - set.p0) / (ch.last - ch.first);
@@ -31,10 +31,10 @@ function sign(k, side, x = 17, y = 10) {
   return `<rect x="${a}" y="${b}" width="${w}" height="${h}" rx="1" fill="${f}" stroke="var(--bg)" stroke-width="1.5"/>${art}`;
 }
 // Arrows: tapered and filled for moves that happened, dashed outline for plans, thin dashes for travel.
-function arrow(p, q, kind) {
-  const L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, r = 11;
+function arrow(p, q, kind, bend = 1) {
+  const L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, r = Math.min(11, L * .16);
   p = [p[0] + ux * r, p[1] + uy * r]; q = [q[0] - ux * r, q[1] - uy * r]; const l = L - 2 * r;
-  const c = [(p[0] + q[0]) / 2 - uy * l * .13, (p[1] + q[1]) / 2 + ux * l * .13], at = t => [0, 1].map(i => (1 - t) ** 2 * p[i] + 2 * t * (1 - t) * c[i] + t * t * q[i]);
+  const c = [(p[0] + q[0]) / 2 - uy * l * .13 * bend, (p[1] + q[1]) / 2 + ux * l * .13 * bend], at = t => [0, 1].map(i => (1 - t) ** 2 * p[i] + 2 * t * (1 - t) * c[i] + t * t * q[i]);
   const small = kind === 't', head = small ? 9 : Math.min(20, l * .45), n = 14, T = 1 - head / l, wide = small ? 0 : Math.min(5.5, 2.5 + l / 60), left = [], right = [];
   for (let i = 0; i <= n; i++) { const t = T * i / n, m = at(t), z = at(Math.min(1, t + .02)), d = Math.hypot(z[0] - m[0], z[1] - m[1]) || 1, w = 1 + (wide - 1) * i / n, o = [-(z[1] - m[1]) / d * w, (z[0] - m[0]) / d * w]; left.push([m[0] + o[0], m[1] + o[1]]); right.unshift([m[0] - o[0], m[1] - o[1]]); }
   const e = at(T), d = Math.hypot(q[0] - e[0], q[1] - e[1]), hw = small ? 5 : head * .55, o = [-(q[1] - e[1]) / d * hw, (q[0] - e[0]) / d * hw], tip = [[e[0] + o[0], e[1] + o[1]], q, [e[0] - o[0], e[1] - o[1]]];
@@ -43,13 +43,24 @@ function arrow(p, q, kind) {
   const shape = f([...left, ...tip, ...right]) + 'Z', plan = kind === 'g', color = `var(--u${plan ? 'G' : kind})`;
   return { pts, s: `<path d="${shape}" fill="${plan ? 'var(--bg)' : color}" fill-opacity="${plan ? .55 : 1}" stroke="${plan ? color : 'var(--bg)'}" stroke-width="${plan ? 1.6 : 1.4}" ${plan ? 'stroke-dasharray="5 3.5"' : ''} stroke-linejoin="round"/>` };
 }
-function go(p, fly = true) { pos = Math.min(ch.last + .99, Math.max(ch.first, p)); $('msg').textContent = ''; save(); draw(); if (fly) fit(); else overlay(); }
+// Moving within a scene keeps the reader's zoom; only a new scene reframes the map.
+function go(p, how = 'fly') {
+  pos = Math.min(ch.last + .99, Math.max(ch.first, p)); $('msg').textContent = $('msg2').textContent = ''; $('tip').hidden = true; save(); link();
+  const fresh = index() !== shown; draw(); if (fresh) fit(how === 'jump'); else overlay();
+}
+const link = () => { try { history.replaceState(null, '', '#p' + +pos.toFixed(2)); } catch {} };
+const linked = () => { const m = location.hash.match(/^#p(\d+(?:\.\d+)?)$/); return m && +m[1] >= ch.first && +m[1] < ch.last + 1 ? +m[1] : null; };
+const step = n => { const s = ch.scenes[index() + n]; if (s) go(s.p); };
 const side = (id, d) => asOf(status[id] || [], d)?.[1] || 'N';
 function draw() {
   const i = index(), s = ch.scenes[i], page = Math.floor(pos + 1e-6);
-  $('page').value = toUser(pos); $('slide').value = pos; $('date').textContent = nice(s.d);
+  $('page').value = toUser(pos); $('slide').value = pos; $('slide').setAttribute('aria-valuetext', `Page ${toUser(pos)}, ${s.t}`);
+  const text = `Page ${toUser(s.p)}, ${nice(s.d)}`; $('date').textContent = nice(s.d);
   $('prev').disabled = i === 0; $('next').disabled = i === ch.scenes.length - 1;
-  $('scene').innerHTML = `<h1>${esc(s.t)}</h1><p class="d">Page ${toUser(s.p)}, ${nice(s.d)}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`;
+  if (shown !== i || $('scene').dataset.text !== text) $('scene').innerHTML = `<h1>${esc(s.t)}</h1><p class="d">${text}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`;
+  $('scene').dataset.text = text; shown = i;
+  const does = { t: 'travel or message', g: 'planned move' }, name = k => ch.places[k].n;
+  $('map').setAttribute('aria-label', `Map, ${nice(s.d)}: ${s.t}. Places: ${s.at.map(name).join(', ')}.` + (s.go.length ? ` Moves: ${s.go.map(([a, b, k]) => `${name(a)} to ${name(b)} (${does[k] || 'military move'})`).join('; ')}.` : ''));
   const here = ch.scenes.filter(x => x !== s && Math.floor(x.p) === page); $('more').hidden = !here.length;
   $('list').innerHTML = here.map(x => `<li><button data-p="${x.p}">${esc(x.t)}</button></li>`).join('');
   land.selectAll('path.t').attr('fill', d => `var(--${side(d.id, s.d)})`);
@@ -62,10 +73,10 @@ function draw() {
   when(s);
 }
 function when(s) {
-  const el = $('when'), w = el.clientWidth, h = el.clientHeight, x = d3.scaleTime([day('1940-06-01'), day('1941-07-15')], [18, w - 18]), y = h - 14, narrow = w < 560;
-  const months = d3.timeMonth.every(narrow ? 3 : 1).range(day('1940-06-01'), day('1941-07-15')), X = Math.max(18, x(day(s.d)));
+  const el = $('when'), w = el.clientWidth, h = el.clientHeight, x = d3.scaleTime([day('1940-06-01'), day('1941-07-15')], [18, w - 18]), y = h - 14, narrow = w < 720;
+  const months = d3.timeMonth.every(1).range(new Date(1940, 5, 1), day('1941-07-15')).filter((m, i) => !narrow || i % 3 === 0 || m.getMonth() === 0).filter(m => !narrow || m.getMonth() !== 11), X = Math.max(18, x(day(s.d)));
   el.innerHTML = `<line x1="18" x2="${w - 18}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>` +
-    months.map(m => `<text x="${x(m)}" y="${h < 50 ? 15 : 19}" ${m.getMonth() === 0 ? 'style="fill:var(--ink);font-weight:600"' : ''}>${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || +m === +months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
+    months.map(m => `<text x="${Math.max(18, x(m))}" ${x(m) < 40 ? 'style="text-anchor:start"' : ''} y="${h < 50 ? 15 : 19}" ${m.getMonth() === 0 ? 'style="fill:var(--ink);font-weight:600"' : ''}>${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || +m === +months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
     ch.scenes.map(q => `<line x1="${Math.max(18, x(day(q.d)))}" x2="${Math.max(18, x(day(q.d)))}" y1="${y - 5}" y2="${y + 5}" stroke="var(--dim)" stroke-width="1.5" opacity=".6"/>`).join('') +
     (day(s.d) < day('1940-06-01') ? `<path d="M10 ${y}l10-7v14z" fill="var(--uS)"/>` : `<circle cx="${X}" cy="${y}" r="7" fill="var(--uS)" stroke="var(--bg)" stroke-width="2"/>`);
 }
@@ -75,16 +86,16 @@ function live(d, k) {
   const out = on.filter(u => !u.g);
   for (const [g, us] of d3.group(on.filter(u => u.g), u => u.g)) {
     const ps = us.map(u => proj(u.c)), size = Math.max(...[0, 1].map(i => d3.max(ps, p => p[i]) - d3.min(ps, p => p[i]))) * k;
-    if (size < us.length * 27) out.push({ n: `${g}: ${us.map(u => u.l).join(', ')}`, l: g, k: 'grp', s: 'G', c: [d3.mean(us, u => u.c[0]), d3.mean(us, u => u.c[1])] }); else out.push(...us);
+    if (size < us.length * 27) out.push({ n: `${g}: ${us.map(u => u.l).join(', ')}`, l: g, k: 'grp', s: 'G', ls: g.replace('Army Group', 'AG'), c: us[d3.minIndex(ps, p => Math.hypot(p[0] - d3.mean(ps, q => q[0]), p[1] - d3.mean(ps, q => q[1])))].c }); else out.push(...us);
   }
   return out;
 }
 const at = c => view.apply(proj(c));
-function fit() {
+function fit(jump) {
   const s = ch.scenes[index()], pts = [...s.at, ...s.go.flatMap(g => g.slice(0, 2))].map(k => proj(ch.places[k].c));
   const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), w = Math.max(x1 - x0, 190), h = Math.max(y1 - y0, 150), slim = W < 560;
-  const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 105 : 150)) / h, 7), t = d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? 12 : 16) - k * (y0 + y1) / 2).scale(k);
-  if (calm.matches) return svg.interrupt().call(zoom.transform, t);
+  const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 135 : 160)) / h, 7), t = d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? -2 : 8) - k * (y0 + y1) / 2).scale(k);
+  if (calm.matches || jump === true) return svg.interrupt().call(zoom.transform, t);
   $('mapbox').classList.add('fly'); const done = () => { $('mapbox').classList.remove('fly'); overlay(); };
   svg.transition().duration(550).call(zoom.transform, t).on('end interrupt', done);
 }
@@ -92,38 +103,52 @@ const ruler = document.createElement('canvas').getContext('2d'), FONT = { m: '60
 const wide = (t, f) => { ruler.font = FONT[f]; return ruler.measureText(t).width + (f === 'land' ? t.length * 1.9 : f === 'sea' ? t.length : 0); };
 function overlay() {
   if (!ch || !W) return;
-  const s = ch.scenes[index()], slim = W < 560, boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - 120, H - 34, W, H]], path_ = [], seen = [];
+  const s = ch.scenes[index()], slim = W < 560, boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - (slim ? 200 : 312), H - (slim ? 54 : 66), W, H]], path_ = [], seen = [];
   const corner = inset(s); if (corner) boxes.push(corner);
   const cross = (b, o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1], hits = b => b[0] < 4 || b[1] < 4 || b[2] > W - 4 || b[3] > H - 4 || boxes.some(o => cross(b, o)), onPath = b => path_.some(([x, y]) => x > b[0] - 3 && x < b[2] + 3 && y > b[1] - 3 && y < b[3] + 3);
   const inView = ([x, y]) => x > 0 && y > 0 && x < W && y < H; let arrows = '', lines = '', dots = '', marks = '', text = '', back = '', hidden = 0;
-  s.at.forEach((k, i) => { const [x, y] = at(ch.places[k].c), r = i ? 5 : 7; boxes.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); dots += i ? `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>` : `<circle cx="${x}" cy="${y}" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2.5"/>`; });
-  for (const [a, b, k] of s.go) { const p = at(ch.places[a].c), q = at(ch.places[b].c); if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 42) continue; const r = arrow(p, q, k); arrows += r.s; path_.push(...r.pts); }
+  s.at.forEach((k, i) => { if (ch.places[k].area) return; const [x, y] = at(ch.places[k].c), r = i ? 5 : 7; boxes.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); dots += i ? `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>` : `<circle cx="${x}" cy="${y}" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2.5"/>`; });
+  for (const [a, b, k, bend] of s.go) { let p = at(ch.places[a].c); const q = at(ch.places[b].c), L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1 || (k === 't' && L < 22)) continue;
+    if (L < 30) p = [q[0] - (q[0] - p[0]) / L * 30, q[1] - (q[1] - p[1]) / L * 30]; // keep short moves visible: lengthen the tail, never the reach
+    const r = arrow(p, q, k, bend); arrows += r.s; path_.n = (path_.n || 0) + 1; path_.push(...r.pts); }
   // Right-hand positions first, above before below, then left; avoid arrows if any position allows it.
   const label = (n, [x, y], f, gap, cls = '') => {
     const w = wide(n, f), h = +FONT[f].match(/(\d+)px/)[1], opts = [[x + gap, y - h * .8], [x + gap, y - h / 2], [x + gap, y - h * .15], [x - gap - w, y - h * .8], [x - gap - w, y - h / 2], [x - w / 2, y - gap - h], [x - w / 2, y + gap - 2], [x - gap - w, y - h * .15]];
     for (const strict of [1, 0]) for (const [lx, ly] of opts) { const b = [lx - 2, ly, lx + w + 2, ly + h]; if (hits(b) || (strict && onPath(b))) continue; boxes.push(b); text += `<text class="${cls}" x="${lx}" y="${ly + h * .82}">${esc(n)}</text>`; return true; }
   };
-  s.at.forEach((k, i) => label(ch.places[k].n, at(ch.places[k].c), i ? 'p' : 'm', i ? 9 : 12, i ? '' : 'm'));
-  if ($('forces').checked) for (const u of live(s.d, view.k)) {
-    const p = at(u.c); if (!inView(p)) continue; const h = u.k === 'grp' ? 21 : 18, w = u.k === 'grp' ? 32 : 26, tw = wide(u.l, 'u'); let c = null;
+  s.at.forEach((k, i) => {
+    const q = ch.places[k], c = at(q.c); if (label(q.n, c, i ? 'p' : 'm', q.area ? 0 : i ? 9 : 12, (i ? '' : 'm') + (q.area ? ' area' : ''))) return;
+    const w = wide(q.n, 'p'); // no room beside the dot: set the name off on a short line
+    for (const r of [22, 34, 46]) for (let a = 0; a < 12; a++) {
+      const x = c[0] + r * Math.cos(a * Math.PI / 6), y = c[1] + r * Math.sin(a * Math.PI / 6), left = x < c[0] - 1, b = [left ? x - w - 2 : x, y - 8, left ? x : x + w + 2, y + 8]; if (hits(b)) continue;
+      boxes.push(b); lines += `<path d="M${c}L${x} ${y}" stroke="var(--ink)" stroke-width="1"/>`; text += `<text x="${left ? x - 2 : x + 2}" y="${y + 5}" text-anchor="${left ? 'end' : 'start'}">${esc(q.n)}</text>`; return;
+    }
+  });
+  const f = forces.fronts.find(f => f.from <= s.d), held = f && [...f.line, ...f.back].map(at), over_ = (u, x, y) => held && 'GAS'.includes(u.s) && d3.polygonContains(held, at(u.c)) !== d3.polygonContains(held, [x, y]);
+  // When nothing military moves in the scene, armies step back so the places lead.
+  const quiet = !s.go.some(g => g[2] !== 't'), near = u => d3.min(s.at, k => { const [x, y] = at(ch.places[k].c), p = at(u.c); return Math.hypot(x - p[0], y - p[1]); });
+  if ($('forces').checked) for (const u of d3.sort(live(s.d, view.k), u => u.k === 'grp' ? 0 : 1, near)) {
+    const p = at(u.c); if (!inView(p)) continue; const h = u.k === 'grp' ? 21 : 18, w = u.k === 'grp' ? 32 : 26; let c = null;
     // Once the armies face each other, a marker may only shift and read away from the enemy, never across the line.
     const own = s.d >= FOLD && u.c[1] > 44 ? ({ G: -1, A: -1, S: 1 }[u.s] || 0) : 0, flips = own ? [own] : [1, -1];
-    search: for (const named of [1, 0]) for (const strict of [1, 0]) for (const flip of named ? flips : [1]) for (const r of !named ? [0, 20] : own && u.k === 'grp' ? [0, 20, 34, 50, 66] : [0, 20, 34]) for (let a = 0; a < (r ? 8 : 1); a++) {
+    search: for (const l of u.ls ? [u.l, u.ls] : [u.l]) for (const strict of [1, 0]) for (const flip of flips) for (const r of [0, 20, 34, ...(own && u.k === 'grp' ? [46] : [])]) for (let a = 0; a < (r ? 8 : 1); a++) {
       const dx = r * Math.cos(a * Math.PI / 4); if (own && dx * own < -1) continue;
-      const x = p[0] + dx, y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2 - (named && flip < 0 ? tw + 3 : 0), y - h / 2, x + w / 2 + (named && flip > 0 ? tw + 3 : 0), y + h / 2];
-      if (!hits(b) && !(strict && onPath(b))) { c = [x, y, named, flip]; boxes.push(b); break search; }
+      const tw = wide(l, 'u') + 3, x = p[0] + dx, y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2 - (flip < 0 ? tw : 0), y - h / 2, x + w / 2 + (flip > 0 ? tw : 0), y + h / 2];
+      if (!hits(b) && !over_(u, x, y) && !(strict && onPath(b))) { c = [x, y, l, flip]; boxes.push(b); break search; }
     }
     if (!c) { hidden++; continue; }
-    seen.push(u); const [x, y, named, flip] = c;
-    if (Math.hypot(x - p[0], y - p[1]) > 9) lines += `<path d="M${p}L${x} ${y}" stroke="var(--u${u.s})" stroke-width="1.4"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--u${u.s})"/>`;
-    marks += `<g class="unit" data-n="${esc(u.n)}">${sign(u.k, u.s, x, y)}${named ? `<text class="u" x="${x + flip * (w / 2 + 2)}" y="${y + 5}" text-anchor="${flip > 0 ? 'start' : 'end'}" style="fill:var(--u${u.s})">${esc(u.l)}</text>` : ''}</g>`;
+    seen.push(u); const [x, y, l, flip] = c;
+    if (Math.hypot(x - p[0], y - p[1]) > 9) lines += `<g opacity="${quiet ? .5 : 1}"><circle cx="${p[0]}" cy="${p[1]}" r="7" fill="var(--u${u.s})" opacity=".28"/><path d="M${p}L${x} ${y}" stroke="var(--u${u.s})" stroke-width="1.4"/></g>`;
+    marks += `<g class="unit${quiet ? ' quiet' : ''}" data-n="${esc(u.n)}">${sign(u.k, u.s, x, y)}<text class="u" x="${x + flip * (w / 2 + 2)}" y="${y + 5}" text-anchor="${flip > 0 ? 'start' : 'end'}" style="fill:var(--u${u.s})">${esc(l)}</text></g>`;
   }
+  $('approx').textContent = !$('forces').checked || !(seen.length + hidden) ? '' : (slim ? 'Approximate' : 'Army positions approximate') + (hidden ? slim ? `; zoom for ${hidden} more` : `; ${hidden} more if you zoom in` : '');
   const far = proj([21, 50])[0] - proj([20, 50])[0];
   for (const k of CITIES) if (!s.at.includes(k)) { const p = at(ch.places[k].c); if (inView(p) && !hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]) && label(ch.places[k].n, p, 'c', 6, 'c')) { boxes.push([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]); dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="var(--mid)"/>` + dots; } }
   for (const kind of ['land', 'sea', 'river']) for (const n of names[kind]) {
     const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * far * view.k * 1.05 : view.k < 2.2) continue;
     for (const dy of n.w > 6 ? [0, 22, -22] : [0]) { const b = [p[0] - w / 2 - 3, p[1] + dy - 8, p[0] + w / 2 + 3, p[1] + dy + 7]; if (hits(b) || onPath(b)) continue; boxes.push(b); back += `<text class="${kind}" x="${p[0]}" y="${p[1] + dy + 4}">${esc(n.n)}</text>`; break; }
   }
+  $('over').dataset.arrows = path_.n || 0;
   over.html(back + arrows + lines + dots + marks + text);
   $('units').innerHTML = !$('forces').checked ? '' : (seen.map(u => `<div><svg viewBox="0 0 34 20">${sign(u.k, u.s)}</svg><span>${esc(u.n)}</span></div>`).join('') || '<p>No armies in view.</p>') + (hidden ? `<p>${hidden} more in this area. Zoom in to see them.</p>` : '');
   const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000].findLast(v => v <= km) || 25;
@@ -137,25 +162,37 @@ function inset(s) {
   const under = s.at.some(q => { const [x, y] = at(ch.places[q].c); return x < w + 24 && y > H - h - 24 && y < H; }); el.classList.toggle('alt', under);
   const [x0, y0] = view.invert([0, 0]), [x1, y1] = view.invert([W, H]);
   el.innerHTML = `<g transform="translate(${t}) scale(${k})"><path d="${insetPath}"/></g><rect x="${t[0] + x0 * k}" y="${t[1] + y0 * k}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}"/>`;
-  return under ? [W - w - 24, H - h - 56, W, H - 30] : [0, H - h - 20, w + 20, H];
+  return under ? [W - w - 24, H - h - 80, W, H - 30] : [0, H - h - 20, w + 20, H];
 }
-function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) { when(ch.scenes[index()]); fit(); } }
+function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) { when(ch.scenes[index()]); fit(true); } }
 
 $('where').addEventListener('submit', e => {
   e.preventDefault(); const t = $('time').value.trim(), typed = +$('page').value;
   if (t) { const s = secs(t); if (s === null) return $('msg').textContent = 'Write the time as 1:05:30 or 42:10.'; if (s > length()) return $('msg').textContent = 'That is past the end of the chapter. Set its length below.'; go(fromTime(s)); $('msg').textContent = `About page ${toUser(pos)}.`; $('time').value = ''; return; }
-  if (!(typed >= set.p0 && typed <= set.p1)) return $('msg').textContent = `This chapter runs from page ${set.p0} to ${set.p1}.`;
+  $('time').value = ''; if (!(typed >= set.p0 && typed <= set.p1)) return $('msg').textContent = `This chapter runs from page ${set.p0} to ${set.p1}.`;
   const p = fromUser(typed), first = ch.scenes.find(x => Math.floor(x.p) === Math.floor(p + 1e-6)); go(first && span() === 1 ? first.p : p);
 });
-$('slide').addEventListener('input', e => go(+e.target.value));
-$('prev').onclick = () => go(ch.scenes[index() - 1].p); $('next').onclick = () => go(ch.scenes[index() + 1].p);
+$('page').addEventListener('input', () => { $('time').value = ''; });
+$('slide').addEventListener('input', e => go(+e.target.value, 'jump'));
+$('slide').addEventListener('keydown', e => { const n = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (n) { e.preventDefault(); step(n); } });
+$('mapbox').addEventListener('keydown', e => {
+  if (e.target !== $('map')) return; const d = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], z = { '+': 1.5, '=': 1.5, '-': 1 / 1.5 }[e.key];
+  if (d) svg.call(zoom.translateBy, d[0] * 70 / view.k, d[1] * 70 / view.k); else if (z) svg.call(zoom.scaleBy, z); else return; e.preventDefault();
+});
+$('when').addEventListener('click', e => {
+  const w = $('when').clientWidth, x = d3.scaleTime([day('1940-06-01'), day('1941-07-15')], [18, w - 18]), m = e.clientX - $('when').getBoundingClientRect().left;
+  go(ch.scenes[d3.minIndex(ch.scenes, s => Math.abs(Math.max(18, x(day(s.d))) - m))].p);
+});
+$('tokey').onclick = () => $('keyhead').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
+addEventListener('hashchange', () => { const p = ch && linked(); if (p) go(p); });
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.p); });
-$('forces').onchange = overlay; $('fit').onclick = fit;
+$('forces').onchange = overlay; $('fit').onclick = () => fit();
 $('zin').onclick = () => svg.call(zoom.scaleBy, 1.5); $('zout').onclick = () => svg.call(zoom.scaleBy, 1 / 1.5);
 for (const id of ['p0', 'p1', 'len']) $(id).addEventListener('change', () => {
   const a = +$('p0').value, b = +$('p1').value, l = $('len').value.trim();
-  if (!(b > a) || (l && !secs(l))) return $('msg').textContent = 'Check the first page, last page and length.';
-  set = { p0: a, p1: b, len: l }; go(pos, false);
+  if (!(b > a) || (l && !secs(l))) return $('msg2').textContent = 'Check these: the last page must come after the first, and length looks like 2:35:00.';
+  set = { p0: a, p1: b, len: l }; go(pos);
 });
 $('map').addEventListener('click', e => {
   const u = e.target.closest('.unit'), tip = $('tip'); tip.hidden = !u; if (!u) return;
@@ -176,7 +213,7 @@ Promise.all([...['ch23', 'basemap', 'status', 'forces', 'labels', 'water'].map(u
   const f = land.append('g').attr('clip-path', 'url(#ussr)'); for (const c of ['soft', 'front']) f.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke');
   const pic = s => `<svg viewBox="0 0 34 20">${s}</svg>`, item = (s, t) => `<div>${pic(s)}<span>${t}</span></div>`;
   $('key').innerHTML = item('<circle cx="17" cy="10" r="7" fill="var(--ink)"/>', 'Main place') + item('<circle cx="17" cy="10" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>', 'Also mentioned') + item(arrow([-10, 11], [44, 11], 'G').s, 'Military move') + item(arrow([-10, 11], [44, 11], 'g').s, 'Planned move') + item(arrow([-10, 11], [44, 11], 't').s, 'Travel or message') + item('<path d="M0 10h34" stroke="var(--uG)" stroke-width="12" opacity=".18"/><path d="M0 10h34" stroke="var(--uG)" stroke-width="2.6"/>', 'Front, approximate') + item(sign('inf', 'G'), 'Army') + item(sign('arm', 'G'), 'Armor') + item(sign('grp', 'G'), 'Army group, Soviet front or district') + item(sign('sea', 'B'), 'Fleet') + Object.entries(SIDES).map(([k, n]) => item(`<rect x="5" y="2" width="24" height="16" fill="var(--${k})" stroke="var(--dim)"/>`, n)).join('');
-  svg.call(zoom); pos = old.pos || ch.first; draw(); size(); go(pos);
+  svg.call(zoom); pos = linked() || old.pos || ch.first; draw(); shown = -1; size(); go(pos, 'jump');
 }).catch(e => { $('msg').textContent = 'The map data did not load. Reload to try again.'; console.error(e); });
 const ro = new ResizeObserver(size); ro.observe($('mapbox'));
 }
