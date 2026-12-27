@@ -834,7 +834,7 @@
     [
      "paris",
      "warsaw",
-     "G"
+     "g"
     ]
    ]
   },
@@ -1033,7 +1033,7 @@
     [
      "bucharest",
      "odessa",
-     "g"
+     "a"
     ],
     [
      "petsamo",
@@ -1043,8 +1043,16 @@
     [
      "helsinki",
      "leningrad",
-     "g"
+     "a"
     ]
+   ],
+   "hide": "S?",
+   "far": [
+    "volga",
+    "archangel",
+    "murmansk",
+    "donets",
+    "petsamo"
    ]
   },
   {
@@ -1057,7 +1065,8 @@
     "suez",
     "gibraltar"
    ],
-   "go": []
+   "go": [],
+   "hide": "S"
   },
   {
    "p": 730.85,
@@ -1076,7 +1085,8 @@
      "bosporus",
      "g"
     ]
-   ]
+   ],
+   "hide": "S"
   },
   {
    "p": 731.7,
@@ -1094,7 +1104,7 @@
      "t"
     ]
    ],
-   "note": "Shirer says nothing was signed. A secret protocol, known later, committed Spain to join the war at a date of its own choosing."
+   "note": "Shirer says nothing was signed. A secret protocol, known later, committed Spain to join the war once it had received military aid, with no date fixed."
   },
   {
    "p": 732.5,
@@ -1120,9 +1130,7 @@
    "s": "Hitler reaches Florence hoping to stop him and is told that Italian troops crossed the border at dawn.",
    "at": [
     "florence",
-    "brenner",
     "rome",
-    "epirus",
     "athens"
    ],
    "go": [
@@ -1134,8 +1142,12 @@
     [
      "kalpaki",
      "athens",
-     "g"
+     "a"
     ]
+   ],
+   "lead": [
+    "Italian armies",
+    "Greek Army"
    ]
   },
   {
@@ -1164,7 +1176,8 @@
      "salonika",
      "g"
     ]
-   ]
+   ],
+   "hide": "S"
   },
   {
    "p": 735.2,
@@ -1208,6 +1221,10 @@
      "fomm",
      "B"
     ]
+   ],
+   "lead": [
+    "XIII Corps",
+    "Italian 10th"
    ]
   },
   {
@@ -1220,7 +1237,8 @@
     "gibraltar",
     "benghazi"
    ],
-   "go": []
+   "go": [],
+   "hide": "S"
   },
   {
    "p": 736.7,
@@ -1289,6 +1307,9 @@
      "sofia",
      "G"
     ]
+   ],
+   "lead": [
+    "12th Army"
    ]
   },
   {
@@ -1384,7 +1405,13 @@
      "G"
     ]
    ],
-   "note": "The arrows cover the first week, April 6 to 12. The 17,000 deaths given for Belgrade is an early figure; later estimates are mostly 2,000 to 4,000."
+   "note": "The arrows cover April 6 to 12: the drive from Hungary, and one from Rumania that Shirer does not mention, began about April 10. The 17,000 deaths given for Belgrade is an early figure; later estimates are mostly 2,000 to 4,000.",
+   "lead": [
+    "12th Army",
+    "2nd Army",
+    "1st Panzer",
+    "Yugoslav Army"
+   ]
   },
   {
    "p": 742.62,
@@ -1407,7 +1434,11 @@
      "G"
     ]
    ],
-   "note": "Shirer places the surrender at Sarajevo. The armistice was signed in Belgrade."
+   "note": "Shirer places the surrender at Sarajevo. The armistice was signed in Belgrade.",
+   "lead": [
+    "2nd Army",
+    "Yugoslav Army"
+   ]
   },
   {
    "p": 742.75,
@@ -1424,6 +1455,10 @@
      "athens",
      "G"
     ]
+   ],
+   "lead": [
+    "12th Army",
+    "British W Force"
    ]
   },
   {
@@ -1441,6 +1476,10 @@
      "crete",
      "G"
     ]
+   ],
+   "lead": [
+    "Airborne troops",
+    "Creforce"
    ]
   },
   {
@@ -1472,6 +1511,10 @@
      "G",
      2.4
     ]
+   ],
+   "lead": [
+    "Rommel",
+    "Tobruk garrison"
    ]
   },
   {
@@ -1507,7 +1550,10 @@
      "g"
     ]
    ],
-   "note": "By May 30 the Iraqi revolt had collapsed; an armistice followed on May 31."
+   "note": "By May 30 the Iraqi revolt had collapsed; an armistice followed on May 31.",
+   "lead": [
+    "Rommel"
+   ]
   },
   {
    "p": 745,
@@ -1728,9 +1774,9 @@
   },
   {
    "p": 759,
-   "d": "1941-06-15",
+   "d": "1941-06-16",
    "t": "A gondola in Venice",
-   "s": "Ribbentrop warns Hungary but dodges Ciano’s question, saying only that if Germany attacked, Stalin’s Russia would be gone in eight weeks.",
+   "s": "Ribbentrop warns Hungary on June 15. The next day he dodges Ciano’s question, saying only that if Germany attacked, Stalin’s Russia would be gone in eight weeks.",
    "at": [
     "venice",
     "budapest",
@@ -1751,7 +1797,13 @@
     "bucharest",
     "odessa"
    ],
-   "go": []
+   "go": [],
+   "lead": [
+    "Army Group Centre",
+    "Army Group South",
+    "Army Group North",
+    "Western Front"
+   ]
   },
   {
    "p": 760.6,
@@ -1854,7 +1906,13 @@
      "g"
     ]
    ],
-   "note": "Napoleon’s crossing of the Niemen is usually dated June 24, 1812, not June 22."
+   "note": "Napoleon’s crossing of the Niemen is usually dated June 24, 1812, not June 22.",
+   "lead": [
+    "Army Group Centre",
+    "Army Group South",
+    "Army Group North",
+    "Western Front"
+   ]
   },
   {
    "p": 765.58,
@@ -1885,6 +1943,12 @@
      "kiev",
      "g"
     ]
+   ],
+   "lead": [
+    "Army Group Centre",
+    "Army Group South",
+    "Army Group North",
+    "Western Front"
    ]
   }
  ]

@@ -15,9 +15,9 @@ Checked in December 2026 by comparing each claim with published references found
 - Petsamo's line, and the southern edge of Cyrenaica.
 
 ## Not verified
-- Fourth and Ninth Army positions on July 3; First Panzer Group on May 22.
-- Twelfth Army's arrival in Rumania and its June 1941 headquarters.
-- Second Army after April 1941; the Italian fleet's port after Matapan.
+- Fourth and Ninth Army positions on July 3; First Panzer Group on May 22. Fourth Army took over Panzer Groups 2 and 3 about July 3 and passed its infantry to Second Army.
+- Twelfth Army's arrival in Rumania and its June 1941 headquarters (sources conflict between Athens and Salonika).
+- The Italian fleet's port after Matapan, and when Dietl's corps reached Kirkenes in June 1941.
 
 ## Simplified
 - Hungary's gains from its neighbors, Bulgarian Thrace, and the Italian zones of Yugoslavia and Greece.
