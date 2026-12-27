@@ -108,7 +108,7 @@ function overlay() {
     const p = at(u.c); if (!inView(p)) continue; const h = u.k === 'grp' ? 21 : 18, w = u.k === 'grp' ? 32 : 26, tw = wide(u.l, 'u'); let c = null;
     // Once the armies face each other, a marker may only shift and read away from the enemy, never across the line.
     const own = s.d >= FOLD && u.c[1] > 44 ? ({ G: -1, A: -1, S: 1 }[u.s] || 0) : 0, flips = own ? [own] : [1, -1];
-    search: for (const named of [1, 0]) for (const strict of [1, 0]) for (const flip of named ? flips : [1]) for (const r of !named ? [0, 20] : u.k === 'grp' ? [0, 20, 34, 50, 66] : [0, 20, 34]) for (let a = 0; a < (r ? 8 : 1); a++) {
+    search: for (const named of [1, 0]) for (const strict of [1, 0]) for (const flip of named ? flips : [1]) for (const r of !named ? [0, 20] : own && u.k === 'grp' ? [0, 20, 34, 50, 66] : [0, 20, 34]) for (let a = 0; a < (r ? 8 : 1); a++) {
       const dx = r * Math.cos(a * Math.PI / 4); if (own && dx * own < -1) continue;
       const x = p[0] + dx, y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2 - (named && flip < 0 ? tw + 3 : 0), y - h / 2, x + w / 2 + (named && flip > 0 ? tw + 3 : 0), y + h / 2];
       if (!hits(b) && !(strict && onPath(b))) { c = [x, y, named, flip]; boxes.push(b); break search; }
