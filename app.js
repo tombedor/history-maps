@@ -93,7 +93,7 @@ const wide = (t, f) => { ruler.font = FONT[f]; return ruler.measureText(t).width
 function overlay() {
   if (!ch || !W) return;
   const s = ch.scenes[index()], slim = W < 560, boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - 120, H - 34, W, H]], path_ = [], seen = [];
-  if (inset(s)) boxes.push([0, H - $('inset').clientHeight - 20, $('inset').clientWidth + 20, H]);
+  const corner = inset(s); if (corner) boxes.push(corner);
   const cross = (b, o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1], hits = b => b[0] < 4 || b[1] < 4 || b[2] > W - 4 || b[3] > H - 4 || boxes.some(o => cross(b, o)), onPath = b => path_.some(([x, y]) => x > b[0] - 3 && x < b[2] + 3 && y > b[1] - 3 && y < b[3] + 3);
   const inView = ([x, y]) => x > 0 && y > 0 && x < W && y < H; let arrows = '', lines = '', dots = '', marks = '', text = '', back = '', hidden = 0;
   s.at.forEach((k, i) => { const [x, y] = at(ch.places[k].c), r = i ? 5 : 7; boxes.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); dots += i ? `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>` : `<circle cx="${x}" cy="${y}" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2.5"/>`; });
@@ -107,8 +107,8 @@ function overlay() {
   if ($('forces').checked) for (const u of live(s.d, view.k)) {
     const p = at(u.c); if (!inView(p)) continue; const h = u.k === 'grp' ? 21 : 18, w = u.k === 'grp' ? 32 : 26, tw = wide(u.l, 'u'); let c = null;
     // Once the armies face each other, a marker may only shift and read away from the enemy, never across the line.
-    const own = s.d >= FOLD && u.c[1] > 44 ? ({ G: -1, A: -1, S: 1 }[u.s] || 0) : 0, flips = own ? [own, -own] : [1, -1];
-    search: for (const named of [1, 0]) for (const strict of [1, 0]) for (const flip of named ? flips : [1]) for (const r of [0, 20, 34]) for (let a = 0; a < (r ? 8 : 1); a++) {
+    const own = s.d >= FOLD && u.c[1] > 44 ? ({ G: -1, A: -1, S: 1 }[u.s] || 0) : 0, flips = own ? [own] : [1, -1];
+    search: for (const named of [1, 0]) for (const strict of [1, 0]) for (const flip of named ? flips : [1]) for (const r of u.k === 'grp' ? [0, 20, 34, 50, 66] : [0, 20, 34]) for (let a = 0; a < (r ? 8 : 1); a++) {
       const dx = r * Math.cos(a * Math.PI / 4); if (own && dx * own < -1) continue;
       const x = p[0] + dx, y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2 - (named && flip < 0 ? tw + 3 : 0), y - h / 2, x + w / 2 + (named && flip > 0 ? tw + 3 : 0), y + h / 2];
       if (!hits(b) && !(strict && onPath(b))) { c = [x, y, named, flip]; boxes.push(b); break search; }
@@ -130,13 +130,14 @@ function overlay() {
   $('scale').firstChild.style.width = step / km * 100 + 'px'; $('scale').lastChild.textContent = `${step} km / ${Math.round(step * .621)} mi`;
 }
 let insetPath;
-function inset() {
+function inset(s) {
   const el = $('inset'), show = view.k > (W < 560 ? 1.1 : 1.7); el.style.display = show ? '' : 'none'; if (!show) return false;
   const w = el.clientWidth, h = el.clientHeight, k = Math.min(w / 1150, h / 1010), t = [w / 2, h / 2 - 95 * k];
   insetPath ||= path(topojson.merge(topo, topo.objects.countries.geometries));
+  const under = s.at.some(q => { const [x, y] = at(ch.places[q].c); return x < w + 24 && y > H - h - 24 && y < H; }); el.classList.toggle('alt', under);
   const [x0, y0] = view.invert([0, 0]), [x1, y1] = view.invert([W, H]);
   el.innerHTML = `<g transform="translate(${t}) scale(${k})"><path d="${insetPath}"/></g><rect x="${t[0] + x0 * k}" y="${t[1] + y0 * k}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}"/>`;
-  return true;
+  return under ? [W - w - 24, H - h - 56, W, H - 30] : [0, H - h - 20, w + 20, H];
 }
 function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) { when(ch.scenes[index()]); fit(); } }
 
