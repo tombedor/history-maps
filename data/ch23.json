@@ -605,15 +605,18 @@
    "go": [
     [
      "moscow",
-     "riga"
+     "riga",
+     "S"
     ],
     [
      "moscow",
-     "kaunas"
+     "kaunas",
+     "S"
     ],
     [
      "leningrad",
-     "tallinn"
+     "tallinn",
+     "S"
     ]
    ]
   },
@@ -631,11 +634,13 @@
    "go": [
     [
      "odessa",
-     "kishinev"
+     "kishinev",
+     "S"
     ],
     [
      "kiev",
-     "czernowitz"
+     "czernowitz",
+     "S"
     ]
    ]
   },
@@ -699,19 +704,23 @@
    "go": [
     [
      "warsaw",
-     "kiev"
+     "kiev",
+     "g"
     ],
     [
      "konigsberg",
-     "riga"
+     "riga",
+     "g"
     ],
     [
      "riga",
-     "moscow"
+     "moscow",
+     "g"
     ],
     [
      "kiev",
-     "baku"
+     "baku",
+     "g"
     ]
    ]
   },
@@ -728,7 +737,8 @@
    "go": [
     [
      "paris",
-     "warsaw"
+     "warsaw",
+     "G"
     ]
    ]
   },
@@ -759,7 +769,8 @@
    "go": [
     [
      "vienna",
-     "bucharest"
+     "bucharest",
+     "G"
     ]
    ]
   },
@@ -814,7 +825,8 @@
    "go": [
     [
      "moscow",
-     "berlin"
+     "berlin",
+     "t"
     ]
    ]
   },
@@ -830,7 +842,8 @@
    "go": [
     [
      "london",
-     "berlin"
+     "berlin",
+     "t"
     ]
    ]
   },
@@ -883,27 +896,33 @@
    "go": [
     [
      "konigsberg",
-     "leningrad"
+     "leningrad",
+     "g"
     ],
     [
      "warsaw",
-     "minsk"
+     "minsk",
+     "g"
     ],
     [
      "minsk",
-     "leningrad"
+     "leningrad",
+     "g"
     ],
     [
      "lwow",
-     "kiev"
+     "kiev",
+     "g"
     ],
     [
      "kishinev",
-     "odessa"
+     "odessa",
+     "g"
     ],
     [
      "petsamo",
-     "murmansk"
+     "murmansk",
+     "g"
     ]
    ]
   },
@@ -933,7 +952,8 @@
    "go": [
     [
      "suez",
-     "bosporus"
+     "bosporus",
+     "g"
     ]
    ]
   },
@@ -949,7 +969,8 @@
    "go": [
     [
      "berlin",
-     "hendaye"
+     "hendaye",
+     "t"
     ]
    ]
   },
@@ -965,7 +986,8 @@
    "go": [
     [
      "hendaye",
-     "montoire"
+     "montoire",
+     "t"
     ]
    ]
   },
@@ -984,7 +1006,8 @@
    "go": [
     [
      "epirus",
-     "athens"
+     "athens",
+     "g"
     ]
    ]
   },
@@ -1006,11 +1029,13 @@
    "go": [
     [
      "bucharest",
-     "sofia"
+     "sofia",
+     "g"
     ],
     [
      "sofia",
-     "salonika"
+     "salonika",
+     "g"
     ]
    ]
   },
@@ -1043,15 +1068,18 @@
    "go": [
     [
      "matruh",
-     "barrani"
+     "barrani",
+     "B"
     ],
     [
      "barrani",
-     "tobruk"
+     "tobruk",
+     "B"
     ],
     [
      "tobruk",
-     "fomm"
+     "fomm",
+     "B"
     ]
    ]
   },
@@ -1082,7 +1110,8 @@
    "go": [
     [
      "bucharest",
-     "sofia"
+     "sofia",
+     "g"
     ]
    ]
   },
@@ -1098,7 +1127,8 @@
    "go": [
     [
      "rome",
-     "puch"
+     "puch",
+     "t"
     ]
    ]
   },
@@ -1129,7 +1159,8 @@
    "go": [
     [
      "bucharest",
-     "sofia"
+     "sofia",
+     "G"
     ]
    ]
   },
@@ -1146,7 +1177,8 @@
    "go": [
     [
      "belgrade",
-     "vienna"
+     "vienna",
+     "t"
     ]
    ]
   },
@@ -1163,7 +1195,8 @@
    "go": [
     [
      "berlin",
-     "belgrade"
+     "belgrade",
+     "g"
     ]
    ],
    "note": "Shirer treats the delay as catastrophic. Many later historians give more weight to the late spring thaw and supply problems."
@@ -1182,19 +1215,23 @@
    "go": [
     [
      "vienna",
-     "zagreb"
+     "zagreb",
+     "G"
     ],
     [
      "budapest",
-     "belgrade"
+     "belgrade",
+     "G"
     ],
     [
      "sofia",
-     "belgrade"
+     "belgrade",
+     "G"
     ],
     [
      "sofia",
-     "salonika"
+     "salonika",
+     "G"
     ]
    ],
    "note": "The 17,000 deaths given for Belgrade is an early figure. Later estimates run well below that."
@@ -1211,11 +1248,13 @@
    "go": [
     [
      "zagreb",
-     "sarajevo"
+     "sarajevo",
+     "G"
     ],
     [
      "belgrade",
-     "sarajevo"
+     "sarajevo",
+     "G"
     ]
    ]
   },
@@ -1232,11 +1271,13 @@
    "go": [
     [
      "salonika",
-     "athens"
+     "athens",
+     "G"
     ],
     [
      "athens",
-     "crete"
+     "crete",
+     "G"
     ]
    ]
   },
@@ -1255,15 +1296,18 @@
    "go": [
     [
      "tripoli",
-     "agheila"
+     "agheila",
+     "G"
     ],
     [
      "agheila",
-     "benghazi"
+     "benghazi",
+     "G"
     ],
     [
      "benghazi",
-     "bardia"
+     "bardia",
+     "G"
     ]
    ]
   },
@@ -1295,7 +1339,8 @@
    "go": [
     [
      "tobruk",
-     "suez"
+     "suez",
+     "g"
     ]
    ]
   },
@@ -1326,11 +1371,13 @@
    "go": [
     [
      "athens",
-     "belgrade"
+     "belgrade",
+     "G"
     ],
     [
      "belgrade",
-     "warsaw"
+     "warsaw",
+     "G"
     ]
    ]
   },
@@ -1384,7 +1431,8 @@
    "go": [
     [
      "augsburg",
-     "eaglesham"
+     "eaglesham",
+     "t"
     ]
    ]
   },
@@ -1423,7 +1471,8 @@
    "go": [
     [
      "moscow",
-     "berlin"
+     "berlin",
+     "t"
     ]
    ]
   },
@@ -1451,7 +1500,8 @@
    "go": [
     [
      "warsaw",
-     "rovno"
+     "rovno",
+     "t"
     ]
    ]
   },
@@ -1492,7 +1542,8 @@
    "go": [
     [
      "london",
-     "moscow"
+     "moscow",
+     "t"
     ]
    ]
   },
@@ -1579,7 +1630,8 @@
    "go": [
     [
      "lair",
-     "rome"
+     "rome",
+     "t"
     ]
    ]
   },
@@ -1599,19 +1651,23 @@
    "go": [
     [
      "konigsberg",
-     "niemen"
+     "niemen",
+     "G"
     ],
     [
      "niemen",
-     "riga"
+     "riga",
+     "g"
     ],
     [
      "brest",
-     "minsk"
+     "minsk",
+     "g"
     ],
     [
      "lwow",
-     "kiev"
+     "kiev",
+     "g"
     ]
    ],
    "note": "Napoleon’s crossing of the Niemen is usually dated June 24, 1812, not June 22."
@@ -1632,15 +1688,18 @@
    "go": [
     [
      "minsk",
-     "moscow"
+     "moscow",
+     "g"
     ],
     [
      "riga",
-     "leningrad"
+     "leningrad",
+     "g"
     ],
     [
      "lwow",
-     "kiev"
+     "kiev",
+     "g"
     ]
    ]
   }
