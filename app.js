@@ -144,7 +144,7 @@ function overlay() {
   $('approx').textContent = !$('forces').checked || !(seen.length + hidden) ? '' : (slim ? 'Approximate' : 'Army positions approximate') + (hidden ? slim ? `; zoom for ${hidden} more` : `; ${hidden} more if you zoom in` : '');
   const far = proj([21, 50])[0] - proj([20, 50])[0];
   for (const k of CITIES) if (!s.at.includes(k)) { const p = at(ch.places[k].c); if (inView(p) && !hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]) && label(ch.places[k].n, p, 'c', 6, 'c')) { boxes.push([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]); dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="var(--mid)"/>` + dots; } }
-  for (const kind of ['land', 'sea', 'river']) for (const n of names[kind]) {
+  for (const kind of ['land', 'sea', 'river']) for (const n of names[kind]) if (!(n.from > s.d) && !(n.to <= s.d)) {
     const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * far * view.k * 1.05 : view.k < 2.2) continue;
     for (const dy of n.w > 6 ? [0, 22, -22] : [0]) { const b = [p[0] - w / 2 - 3, p[1] + dy - 8, p[0] + w / 2 + 3, p[1] + dy + 7]; if (hits(b) || onPath(b)) continue; boxes.push(b); back += `<text class="${kind}" x="${p[0]}" y="${p[1] + dy + 4}">${esc(n.n)}</text>`; break; }
   }

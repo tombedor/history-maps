@@ -2,7 +2,7 @@
 
 A map companion for reading history books. Enter a page or audiobook time and see where the passage takes place, who held what, and roughly where the armies were.
 
-Prototype: chapter 23 of Shirer's *The Rise and Fall of the Third Reich* (63 scenes, June 1940 to July 1941).
+Prototype: chapter 23 of Shirer's *The Rise and Fall of the Third Reich* (66 scenes, June 1940 to July 1941).
 
 Run it: `python3 -m http.server` in this folder, then open http://localhost:8000. There is no build step.
 
@@ -11,11 +11,12 @@ Run it: `python3 -m http.server` in this folder, then open http://localhost:8000
 | File | Contents |
 |---|---|
 | `data/ch23.mjs` | Scenes: page position, date, paraphrased summary, places, arrows. Edit this, then run `node data/ch23.mjs` to validate and write `ch23.json`. |
-| `data/forces.json` | Army positions by date. **Drafted from general knowledge and not checked against an atlas.** |
-| `data/status.json` | Who controlled each territory, by date, on modern outlines |
+| `data/forces.json` | Army positions by date, approximate. See [docs/accuracy.md](docs/accuracy.md). |
+| `data/status.json` | Who controlled each territory, by date |
+| `data/regions.json` | Areas cut out of modern outlines (Vichy zone, Bialystok and others) |
 | `data/labels.json` | Period names for countries, seas and rivers |
 | `data/water.json` | Rivers and lakes, cut by `scripts/build-water.mjs` |
-| `data/basemap.json` | Natural Earth outlines (public domain), cut by `scripts/build-basemap.mjs` |
+| `data/basemap.json` | Natural Earth outlines (public domain), cut by `scripts/build-basemap.mjs`, then `scripts/split-regions.mjs` |
 
 Design rules and their sources are in [docs/map-design.md](docs/map-design.md).
 
