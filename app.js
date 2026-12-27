@@ -1,18 +1,18 @@
 {
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const SIDES = { G: 'Germany and occupied', A: 'Italy, Axis-aligned', B: 'Britain and allies', S: 'Soviet Union', V: 'Vichy French', N: 'Neutral' };
-const CITIES = ['berlin', 'moscow', 'london', 'rome', 'paris', 'kiev', 'leningrad', 'bucharest', 'warsaw', 'athens', 'belgrade'];
+const SIDES = { G: 'Germany and occupied', A: 'Italy, Axis-aligned', S: 'Soviet Union', B: 'Britain and allies', V: 'Vichy French', N: 'Neutral' };
+const CITIES = ['berlin', 'moscow', 'london', 'rome', 'paris', 'warsaw', 'kiev', 'leningrad', 'bucharest', 'athens', 'belgrade', 'budapest', 'vienna', 'helsinki', 'riga', 'minsk', 'sofia'];
+const FOLD = '1941-05-22'; // from this date armies can fold into their army group
 const asOf = (track, d) => track.reduce((hit, t) => t[0] <= d ? t : hit, null);
-const BOX = { G: ['#14191a', '#fff'], S: ['#7d1f10', '#fff'], A: ['#e3e6e8', '#14191a'], B: ['#fff', '#a3212b'] };
-const nice = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const day = d => new Date(d + 'T12:00'), nice = d => day(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const secs = t => { const m = t.trim().match(/^(?:(\d+):)?(\d{1,3}):(\d\d)$/); return m && +m[3] < 60 && (!m[1] || +m[2] < 60) ? (m[1] || 0) * 3600 + m[2] * 60 + +m[3] : null; };
 const load = () => { try { return JSON.parse(localStorage.getItem('hm-ch23')) || {}; } catch { return {}; } };
 const save = () => { try { localStorage.setItem('hm-ch23', JSON.stringify({ pos, set })); } catch {} };
-let ch, topo, status, units, pos, set, view = d3.zoomIdentity, W = 0, H = 0;
-const svg = d3.select('#map'), land = svg.append('g'), over = svg.append('g');
+let ch, topo, status, forces, names, water, pos, set, view = d3.zoomIdentity, W = 0, H = 0;
+const svg = d3.select('#map'), land = svg.append('g'), over = svg.append('g').attr('id', 'over');
 const proj = d3.geoConicConformal().parallels([35, 60]).rotate([-20, 0]).center([0, 50]).scale(900).translate([0, 0]);
-const path = d3.geoPath(proj);
-const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); overlay(); });
+const path = d3.geoPath(proj), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); if (!$('mapbox').classList.contains('fly')) overlay(); });
 
 // Position is stored in the reference pagination; these convert to the reader's edition and recording.
 const span = () => (set.p1 - set.p0) / (ch.last - ch.first);
@@ -22,68 +22,123 @@ const total = () => d3.sum(ch.words), length = () => secs(set.len || '') || tota
 function fromTime(s) { let w = s / length() * total(); for (let i = 0; i < ch.words.length; i++) { if (w < ch.words[i]) return ch.first + i + w / ch.words[i]; w -= ch.words[i]; } return ch.last + .99; }
 const index = () => Math.max(0, d3.bisector(s => s.p).right(ch.scenes, pos + 1e-6) - 1);
 
-function go(p, fly = true) {
-  pos = Math.min(ch.last + .99, Math.max(ch.first, p)); $('msg').textContent = ''; save(); draw(); if (fly) fit();
+// Symbols: a simplified NATO set. Crossed box infantry, oval armor.
+function sign(k, side, x = 17, y = 10) {
+  const w = k === 'grp' ? 30 : 24, h = k === 'grp' ? 19 : 16, a = x - w / 2, b = y - h / 2, f = `var(--u${side})`, s = 'fill="none" stroke="var(--bg)" stroke-width="1.6"';
+  const art = { inf: `<path d="M${a} ${b}l${w} ${h}M${a + w} ${b}l${-w} ${h}" ${s}/>`, arm: `<ellipse cx="${x}" cy="${y}" rx="8" ry="4.6" ${s}/>`,
+    grp: `<path d="M${[-10, -5, 0, 5, 10].map(d => `${x + d - 2} ${y - 3}l4 6m0-6l-4 6`).join('M')}" ${s}/>`,
+    sea: `<path d="M${x - 8} ${y + 1}h16l-3 4h-10zM${x - 1} ${y + 1}v-6h4v6" fill="var(--bg)"/>`, air: `<path d="M${x} ${y}c-3-5-9-4-9 0s6 5 9 0c3-5 9-4 9 0s-6 5-9 0" ${s}/>` }[k];
+  return `<rect x="${a}" y="${b}" width="${w}" height="${h}" rx="1" fill="${f}" stroke="var(--bg)" stroke-width="1.5"/>${art}`;
 }
+// Arrows: tapered and filled for moves that happened, dashed outline for plans, thin dashes for travel.
+function arrow(p, q, kind) {
+  const L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, r = 11;
+  p = [p[0] + ux * r, p[1] + uy * r]; q = [q[0] - ux * r, q[1] - uy * r]; const l = L - 2 * r;
+  const c = [(p[0] + q[0]) / 2 - uy * l * .13, (p[1] + q[1]) / 2 + ux * l * .13], at = t => [0, 1].map(i => (1 - t) ** 2 * p[i] + 2 * t * (1 - t) * c[i] + t * t * q[i]);
+  const small = kind === 't', head = small ? 9 : Math.min(20, l * .45), n = 14, T = 1 - head / l, wide = small ? 0 : Math.min(5.5, 2.5 + l / 60), left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = T * i / n, m = at(t), z = at(Math.min(1, t + .02)), d = Math.hypot(z[0] - m[0], z[1] - m[1]) || 1, w = 1 + (wide - 1) * i / n, o = [-(z[1] - m[1]) / d * w, (z[0] - m[0]) / d * w]; left.push([m[0] + o[0], m[1] + o[1]]); right.unshift([m[0] - o[0], m[1] - o[1]]); }
+  const e = at(T), d = Math.hypot(q[0] - e[0], q[1] - e[1]), hw = small ? 5 : head * .55, o = [-(q[1] - e[1]) / d * hw, (q[0] - e[0]) / d * hw], tip = [[e[0] + o[0], e[1] + o[1]], q, [e[0] - o[0], e[1] - o[1]]];
+  const pts = d3.range(0, 1.01, .08).map(at), f = a => 'M' + a.map(v => v.map(x => x.toFixed(1))).join('L');
+  if (small) return { pts, s: `<path d="M${p}Q${c} ${e}" fill="none" stroke="var(--bg)" stroke-width="5" opacity=".7"/><path d="M${p}Q${c} ${e}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><path d="${f(tip)}Z" fill="var(--ink)"/>` };
+  const shape = f([...left, ...tip, ...right]) + 'Z', plan = kind === 'g', color = `var(--u${plan ? 'G' : kind})`;
+  return { pts, s: `<path d="${shape}" fill="${plan ? 'var(--bg)' : color}" fill-opacity="${plan ? .55 : 1}" stroke="${plan ? color : 'var(--bg)'}" stroke-width="${plan ? 1.6 : 1.4}" ${plan ? 'stroke-dasharray="5 3.5"' : ''} stroke-linejoin="round"/>` };
+}
+function go(p, fly = true) { pos = Math.min(ch.last + .99, Math.max(ch.first, p)); $('msg').textContent = ''; save(); draw(); if (fly) fit(); else overlay(); }
+const side = (id, d) => asOf(status[id] || [], d)?.[1] || 'N';
 function draw() {
   const i = index(), s = ch.scenes[i], page = Math.floor(pos + 1e-6);
   $('page').value = toUser(pos); $('slide').value = pos; $('date').textContent = nice(s.d);
   $('prev').disabled = i === 0; $('next').disabled = i === ch.scenes.length - 1;
-  $('scene').innerHTML = `<h3>${esc(s.t)}</h3><p class="d">${nice(s.d)}, from page ${toUser(s.p)}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`;
-  const here = ch.scenes.filter((x, k) => k === i || Math.floor(x.p) === page);
-  $('list').innerHTML = here.map(x => `<li><button data-p="${x.p}" ${x === s ? 'aria-current="true"' : ''}>${esc(x.t)}</button></li>`).join('');
-  const side = id => asOf(status[id] || [], s.d)?.[1] || 'N';
-  land.selectAll('path.t').attr('fill', d => `var(--${side(d.id)})`);
-  const geo = topo.objects.countries;
-  land.select('.b').attr('d', path(topojson.mesh(topo, geo, (a, b) => a === b || side(a.id) !== side(b.id))));
-  land.select('.i').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && side(a.id) === side(b.id))));
-  overlay(); 
+  $('scene').innerHTML = `<h1>${esc(s.t)}</h1><p class="d">Page ${toUser(s.p)}, ${nice(s.d)}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`;
+  const here = ch.scenes.filter(x => x !== s && Math.floor(x.p) === page); $('more').hidden = !here.length;
+  $('list').innerHTML = here.map(x => `<li><button data-p="${x.p}">${esc(x.t)}</button></li>`).join('');
+  land.selectAll('path.t').attr('fill', d => `var(--${side(d.id, s.d)})`);
+  const geo = topo.objects.countries, kin = (a, b) => side(a.id, s.d) === side(b.id, s.d);
+  land.select('.b').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && !kin(a, b))));
+  land.select('.i').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && kin(a, b))));
+  const f = forces.fronts.find(f => f.from <= s.d), curve = l => d3.line().curve(d3.curveCatmullRom)(l.map(proj));
+  land.select('.taken').attr('d', f ? curve(f.line) + 'L' + f.back.map(proj).join('L') + 'Z' : null).attr('fill', f ? `var(--${f.side})` : null);
+  land.selectAll('.soft,.front').attr('d', f ? curve(f.line) : null);
+  when(s);
 }
-const live = d => units.filter(u => !(u.end && u.end <= d)).map(u => ({ ...u, at: asOf(u.t, d) })).filter(u => u.at);
+function when(s) {
+  const el = $('when'), w = el.clientWidth, h = el.clientHeight, x = d3.scaleTime([day('1940-06-01'), day('1941-07-15')], [18, w - 18]), y = h - 14, narrow = w < 560;
+  const months = d3.timeMonth.every(narrow ? 3 : 1).range(day('1940-06-01'), day('1941-07-15')), X = Math.max(18, x(day(s.d)));
+  el.innerHTML = `<line x1="18" x2="${w - 18}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>` +
+    months.map(m => `<text x="${x(m)}" y="${h < 50 ? 15 : 19}" ${m.getMonth() === 0 ? 'style="fill:var(--ink);font-weight:600"' : ''}>${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || +m === +months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
+    ch.scenes.map(q => `<line x1="${Math.max(18, x(day(q.d)))}" x2="${Math.max(18, x(day(q.d)))}" y1="${y - 5}" y2="${y + 5}" stroke="var(--dim)" stroke-width="1.5" opacity=".6"/>`).join('') +
+    (day(s.d) < day('1940-06-01') ? `<path d="M10 ${y}l10-7v14z" fill="var(--uS)"/>` : `<circle cx="${X}" cy="${y}" r="7" fill="var(--uS)" stroke="var(--bg)" stroke-width="2"/>`);
+}
+function live(d, k) {
+  const on = forces.units.filter(u => !(u.end && u.end <= d)).map(u => ({ ...u, at: asOf(u.t, d), ...(u.was && d < u.was.until && u.was) })).filter(u => u.at).map(u => ({ ...u, c: [u.at[1], u.at[2]] }));
+  if (d < FOLD) return on;
+  const out = on.filter(u => !u.g);
+  for (const [g, us] of d3.group(on.filter(u => u.g), u => u.g)) {
+    const ps = us.map(u => proj(u.c)), size = Math.max(...[0, 1].map(i => d3.max(ps, p => p[i]) - d3.min(ps, p => p[i]))) * k;
+    if (size < us.length * 27) out.push({ n: `${g}: ${us.map(u => u.l).join(', ')}`, l: g, k: 'grp', s: 'G', c: [d3.mean(us, u => u.c[0]), d3.mean(us, u => u.c[1])] }); else out.push(...us);
+  }
+  return out;
+}
 const at = c => view.apply(proj(c));
 function fit() {
-  const s = ch.scenes[index()], pts = [...s.at, ...s.go.flat()].map(k => proj(ch.places[k].c));
-  let [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]);
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(x1 - x0, 190), h = Math.max(y1 - y0, 150);
-  const k = Math.min((W - 110) / w, (H - 130) / h, 7), t = d3.zoomIdentity.translate(W / 2 - k * cx, H / 2 + 16 - k * cy).scale(k);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (calm ? svg : svg.transition().duration(500)).call(zoom.transform, t);
+  const s = ch.scenes[index()], pts = [...s.at, ...s.go.flatMap(g => g.slice(0, 2))].map(k => proj(ch.places[k].c));
+  const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), w = Math.max(x1 - x0, 190), h = Math.max(y1 - y0, 150), slim = W < 560;
+  const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 105 : 150)) / h, 7), t = d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? 12 : 16) - k * (y0 + y1) / 2).scale(k);
+  if (calm.matches) return svg.interrupt().call(zoom.transform, t);
+  $('mapbox').classList.add('fly'); const done = () => { $('mapbox').classList.remove('fly'); overlay(); };
+  svg.transition().duration(550).call(zoom.transform, t).on('end interrupt', done);
 }
+const ruler = document.createElement('canvas').getContext('2d'), FONT = { m: '600 20px "Barlow Condensed"', p: '600 16px "Barlow Condensed"', u: '600 15px "Barlow Condensed"', c: '500 13px Barlow', land: '500 13px Barlow', sea: 'italic 500 14px Barlow', river: 'italic 500 13px Barlow' };
+const wide = (t, f) => { ruler.font = FONT[f]; return ruler.measureText(t).width + (f === 'land' ? t.length * 1.9 : f === 'sea' ? t.length : 0); };
 function overlay() {
   if (!ch || !W) return;
-  const s = ch.scenes[index()], boxes = [], seen = []; let lines = '', hidden = 0;
-  const hits = b => b[0] < 2 || b[1] < 2 || b[2] > W - 2 || b[3] > H - 2 || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
-  const inView = ([x, y]) => x > 0 && y > 0 && x < W && y < H;
-  let arrows = '', dots = '', text = '', marks = '';
-  boxes.push([0, 0, 175, 42], [W - 180, 0, W, 58]);
-  for (const k of s.at) { const [x, y] = at(ch.places[k].c); boxes.push([x - 7, y - 7, x + 7, y + 7]); dots += `<circle cx="${x}" cy="${y}" r="6.5" fill="var(--mark)" stroke="#14191a" stroke-width="2.5"/>`; }
-  for (const [a, b] of s.go) {
-    const p = at(ch.places[a].c), q = at(ch.places[b].c), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < 24) continue;
-    const m = [(p[0] + q[0]) / 2 - dy * .14, (p[1] + q[1]) / 2 + dx * .14], a2 = Math.atan2(q[1] - m[1], q[0] - m[0]), e = [q[0] - 10 * Math.cos(a2), q[1] - 10 * Math.sin(a2)];
-    const w = r => `${e[0] - 13 * Math.cos(a2 + r)},${e[1] - 13 * Math.sin(a2 + r)}`, d = `M${p}Q${m} ${e}M${w(.5)}L${e}L${w(-.5)}`;
-    arrows += `<path class="go0" d="${d}"/><path class="go" d="${d}"/>`;
-  }
-  const label = (n, [x, y], cls, size) => {
-    const w = n.length * size * .47 + 6, h = size + 2;
-    for (const [lx, ly] of [[x + 10, y - h / 2], [x - 10 - w, y - h / 2], [x - w / 2, y - 11 - h], [x - w / 2, y + 11], [x + 7, y - 9 - h], [x + 7, y + 8]]) {
-      const b = [lx, ly, lx + w, ly + h]; if (!hits(b)) { boxes.push(b); text += `<text class="${cls}" x="${lx + 3}" y="${ly + h - 4}">${esc(n)}</text>`; return true; }
-    }
+  const s = ch.scenes[index()], slim = W < 560, boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - 120, H - 34, W, H]], path_ = [], seen = [];
+  if (inset(s)) boxes.push([0, H - $('inset').clientHeight - 20, $('inset').clientWidth + 20, H]);
+  const cross = (b, o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1], hits = b => b[0] < 4 || b[1] < 4 || b[2] > W - 4 || b[3] > H - 4 || boxes.some(o => cross(b, o)), onPath = b => path_.some(([x, y]) => x > b[0] - 3 && x < b[2] + 3 && y > b[1] - 3 && y < b[3] + 3);
+  const inView = ([x, y]) => x > 0 && y > 0 && x < W && y < H; let arrows = '', lines = '', dots = '', marks = '', text = '', back = '', hidden = 0;
+  s.at.forEach((k, i) => { const [x, y] = at(ch.places[k].c), r = i ? 5 : 7; boxes.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]); dots += i ? `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>` : `<circle cx="${x}" cy="${y}" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2.5"/>`; });
+  for (const [a, b, k] of s.go) { const p = at(ch.places[a].c), q = at(ch.places[b].c); if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 42) continue; const r = arrow(p, q, k); arrows += r.s; path_.push(...r.pts); }
+  // Right-hand positions first, above before below, then left; avoid arrows if any position allows it.
+  const label = (n, [x, y], f, gap, cls = '') => {
+    const w = wide(n, f), h = +FONT[f].match(/(\d+)px/)[1], opts = [[x + gap, y - h * .8], [x + gap, y - h / 2], [x + gap, y - h * .15], [x - gap - w, y - h * .8], [x - gap - w, y - h / 2], [x - w / 2, y - gap - h], [x - w / 2, y + gap - 2], [x - gap - w, y - h * .15]];
+    for (const strict of [1, 0]) for (const [lx, ly] of opts) { const b = [lx - 2, ly, lx + w + 2, ly + h]; if (hits(b) || (strict && onPath(b))) continue; boxes.push(b); text += `<text class="${cls}" x="${lx}" y="${ly + h * .82}">${esc(n)}</text>`; return true; }
   };
-  for (const k of s.at) label(ch.places[k].n, at(ch.places[k].c), '', 15);
-  if ($('forces').checked) for (const u of live(s.d)) {
-    const p = at([u.at[1], u.at[2]]); if (!inView(p)) continue;
-    const w = u.l.length * 6.6 + 10; let c = null;
-    for (const r of [0, 18, 30]) { for (let a = 0; a < 8 && !c; a++) { const x = p[0] + r * Math.cos(a * Math.PI / 4), y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2, y - 9, x + w / 2, y + 9]; if (!hits(b)) { c = [x, y]; boxes.push(b); } } if (c) break; }
+  s.at.forEach((k, i) => label(ch.places[k].n, at(ch.places[k].c), i ? 'p' : 'm', i ? 9 : 12, i ? '' : 'm'));
+  if ($('forces').checked) for (const u of live(s.d, view.k)) {
+    const p = at(u.c); if (!inView(p)) continue; const h = u.k === 'grp' ? 21 : 18, w = u.k === 'grp' ? 32 : 26, tw = wide(u.l, 'u'); let c = null;
+    // Once the armies face each other, a marker may only shift and read away from the enemy, never across the line.
+    const own = s.d >= FOLD && u.c[1] > 44 ? ({ G: -1, A: -1, S: 1 }[u.s] || 0) : 0, flips = own ? [own, -own] : [1, -1];
+    search: for (const named of [1, 0]) for (const strict of [1, 0]) for (const flip of named ? flips : [1]) for (const r of [0, 20, 34]) for (let a = 0; a < (r ? 8 : 1); a++) {
+      const dx = r * Math.cos(a * Math.PI / 4); if (own && dx * own < -1) continue;
+      const x = p[0] + dx, y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2 - (named && flip < 0 ? tw + 3 : 0), y - h / 2, x + w / 2 + (named && flip > 0 ? tw + 3 : 0), y + h / 2];
+      if (!hits(b) && !(strict && onPath(b))) { c = [x, y, named, flip]; boxes.push(b); break search; }
+    }
     if (!c) { hidden++; continue; }
-    seen.push(u); lines += `<line x1="${p[0]}" y1="${p[1]}" x2="${c[0]}" y2="${c[1]}" stroke="var(--ink)"/>`;
-    marks += `<g class="unit" data-n="${esc(u.n)}"><rect x="${c[0] - w / 2}" y="${c[1] - 9}" width="${w}" height="18" fill="${BOX[u.s][0]}" stroke="${BOX[u.s][1]}" stroke-width="1.5"/><text class="u" style="fill:${BOX[u.s][1]}" x="${c[0]}" y="${c[1] + 4.5}">${esc(u.l)}</text></g>`;
+    seen.push(u); const [x, y, named, flip] = c;
+    if (Math.hypot(x - p[0], y - p[1]) > 9) lines += `<path d="M${p}L${x} ${y}" stroke="var(--u${u.s})" stroke-width="1.4"/><circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--u${u.s})"/>`;
+    marks += `<g class="unit" data-n="${esc(u.n)}">${sign(u.k, u.s, x, y)}${named ? `<text class="u" x="${x + flip * (w / 2 + 2)}" y="${y + 5}" text-anchor="${flip > 0 ? 'start' : 'end'}" style="fill:var(--u${u.s})">${esc(u.l)}</text>` : ''}</g>`;
   }
-  for (const k of CITIES) if (!s.at.includes(k)) { const p = at(ch.places[k].c); if (inView(p) && label(ch.places[k].n, p, 'c', 13)) dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--ink)"/>` + dots; }
-  over.html(arrows + lines + dots + marks + text);
-  $('units').innerHTML = seen.length ? seen.map(u => `<div><b style="background:${BOX[u.s][0]};color:${BOX[u.s][1]}">${esc(u.l)}</b> ${esc(u.n)}${u.g ? `, ${esc(u.g)}` : ''}</div>`).join('') : hidden ? '' : 'None in view.';
-  if (hidden) $('units').insertAdjacentHTML('beforeend', `<p>${hidden} more in this area. Zoom in to see them.</p>`);
+  const far = proj([21, 50])[0] - proj([20, 50])[0];
+  for (const k of CITIES) if (!s.at.includes(k)) { const p = at(ch.places[k].c); if (inView(p) && !hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]) && label(ch.places[k].n, p, 'c', 6, 'c')) { boxes.push([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]); dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="var(--mid)"/>` + dots; } }
+  for (const kind of ['land', 'sea', 'river']) for (const n of names[kind]) {
+    const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * far * view.k * 1.05 : view.k < 2.2) continue;
+    for (const dy of n.w > 6 ? [0, 22, -22] : [0]) { const b = [p[0] - w / 2 - 3, p[1] + dy - 8, p[0] + w / 2 + 3, p[1] + dy + 7]; if (hits(b) || onPath(b)) continue; boxes.push(b); back += `<text class="${kind}" x="${p[0]}" y="${p[1] + dy + 4}">${esc(n.n)}</text>`; break; }
+  }
+  over.html(back + arrows + lines + dots + marks + text);
+  $('units').innerHTML = !$('forces').checked ? '' : (seen.map(u => `<div><svg viewBox="0 0 34 20">${sign(u.k, u.s)}</svg><span>${esc(u.n)}</span></div>`).join('') || '<p>No armies in view.</p>') + (hidden ? `<p>${hidden} more in this area. Zoom in to see them.</p>` : '');
+  const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000].findLast(v => v <= km) || 25;
+  $('scale').firstChild.style.width = step / km * 100 + 'px'; $('scale').lastChild.textContent = `${step} km / ${Math.round(step * .621)} mi`;
 }
-function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) fit(); }
+let insetPath;
+function inset() {
+  const el = $('inset'), show = view.k > (W < 560 ? 1.1 : 1.7); el.style.display = show ? '' : 'none'; if (!show) return false;
+  const w = el.clientWidth, h = el.clientHeight, k = Math.min(w / 1150, h / 1010), t = [w / 2, h / 2 - 95 * k];
+  insetPath ||= path(topojson.merge(topo, topo.objects.countries.geometries));
+  const [x0, y0] = view.invert([0, 0]), [x1, y1] = view.invert([W, H]);
+  el.innerHTML = `<g transform="translate(${t}) scale(${k})"><path d="${insetPath}"/></g><rect x="${t[0] + x0 * k}" y="${t[1] + y0 * k}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}"/>`;
+  return true;
+}
+function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) { when(ch.scenes[index()]); fit(); } }
 
 $('where').addEventListener('submit', e => {
   e.preventDefault(); const t = $('time').value.trim(), typed = +$('page').value;
@@ -103,16 +158,24 @@ for (const id of ['p0', 'p1', 'len']) $(id).addEventListener('change', () => {
 });
 $('map').addEventListener('click', e => {
   const u = e.target.closest('.unit'), tip = $('tip'); tip.hidden = !u; if (!u) return;
-  const r = $('mapbox').getBoundingClientRect(); tip.textContent = u.dataset.n; tip.style.left = Math.max(4, Math.min(e.clientX - r.left, W - 235)) + 'px'; tip.style.top = Math.min(e.clientY - r.top + 14, H - 50) + 'px';
+  const r = $('mapbox').getBoundingClientRect(); tip.textContent = u.dataset.n; tip.style.left = Math.max(4, Math.min(e.clientX - r.left, W - 235)) + 'px'; tip.style.top = Math.min(e.clientY - r.top + 14, H - 80) + 'px';
 });
-Promise.all(['data/ch23.json', 'data/basemap.json', 'data/status.json', 'data/forces.json'].map(u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.json(); }))).then(([c, t, st, f]) => {
-  ch = c; topo = t; status = st; units = f.units;
+const fonts = Promise.all(['600 16px "Barlow Condensed"', '500 13px Barlow', 'italic 500 13px Barlow'].map(f => document.fonts.load(f))).catch(() => {});
+Promise.all([...['ch23', 'basemap', 'status', 'forces', 'labels', 'water'].map(u => fetch(`data/${u}.json`).then(r => { if (!r.ok) throw Error(u); return r.json(); })), fonts]).then(r => {
+  [ch, topo, status, forces, names, water] = r;
   const old = load(); set = old.set || { p0: ch.first, p1: ch.last, len: '' };
   $('p0').value = set.p0; $('p1').value = set.p1; $('len').value = set.len; $('slide').min = ch.first; $('slide').max = ch.last + .95;
-  land.selectAll('path.t').data(topojson.feature(topo, topo.objects.countries).features).join('path').attr('class', 't').attr('d', path);
-  land.append('path').attr('class', 'i').attr('vector-effect', 'non-scaling-stroke'); land.append('path').attr('class', 'b').attr('vector-effect', 'non-scaling-stroke');
-  $('legend').innerHTML = Object.entries(SIDES).map(([k, n]) => `<span style="--c:var(--${k})">${n}</span>`).join('');
-  svg.call(zoom); size(); go(old.pos || ch.first);
+  const fixed = (c, d) => land.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke').attr('d', d || null), all = topojson.feature(topo, topo.objects.countries).features;
+  land.selectAll('path.t').data(all).join('path').attr('class', 't').attr('d', path);
+  land.append('clipPath').attr('id', 'ussr').append('path').attr('d', all.filter(f => side(f.id, '1941-06-22') === 'S').map(f => path(f)).join(''));
+  land.append('g').attr('clip-path', 'url(#ussr)').append('path').attr('class', 'taken');
+  for (const [k, g] of d3.group(water.rivers, r => r.k)) fixed('r', path({ type: 'MultiLineString', coordinates: g.map(r => r.c) })).attr('stroke-width', k < 5 ? 1.7 : k < 7 ? 1.2 : .8);
+  fixed('l', water.lakes.map(l => 'M' + l.map(proj).join('L') + 'Z').join(''));
+  fixed('coast', path(topojson.mesh(topo, topo.objects.countries, (a, b) => a === b))); fixed('i'); fixed('b');
+  const f = land.append('g').attr('clip-path', 'url(#ussr)'); for (const c of ['soft', 'front']) f.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke');
+  const pic = s => `<svg viewBox="0 0 34 20">${s}</svg>`, item = (s, t) => `<div>${pic(s)}<span>${t}</span></div>`;
+  $('key').innerHTML = item('<circle cx="17" cy="10" r="7" fill="var(--ink)"/>', 'Main place') + item('<circle cx="17" cy="10" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>', 'Also mentioned') + item(arrow([-10, 11], [44, 11], 'G').s, 'Military move') + item(arrow([-10, 11], [44, 11], 'g').s, 'Planned move') + item(arrow([-10, 11], [44, 11], 't').s, 'Travel or message') + item('<path d="M0 10h34" stroke="var(--uG)" stroke-width="12" opacity=".18"/><path d="M0 10h34" stroke="var(--uG)" stroke-width="2.6"/>', 'Front, approximate') + item(sign('inf', 'G'), 'Army') + item(sign('arm', 'G'), 'Armor') + item(sign('grp', 'G'), 'Army group, Soviet front or district') + item(sign('sea', 'B'), 'Fleet') + Object.entries(SIDES).map(([k, n]) => item(`<rect x="5" y="2" width="24" height="16" fill="var(--${k})" stroke="var(--dim)"/>`, n)).join('');
+  svg.call(zoom); pos = old.pos || ch.first; draw(); size(); go(pos);
 }).catch(e => { $('msg').textContent = 'The map data did not load. Reload to try again.'; console.error(e); });
 const ro = new ResizeObserver(size); ro.observe($('mapbox'));
 }

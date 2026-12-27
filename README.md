@@ -13,7 +13,11 @@ Run it: `python3 -m http.server` in this folder, then open http://localhost:8000
 | `data/ch23.mjs` | Scenes: page position, date, paraphrased summary, places, arrows. Edit this, then run `node data/ch23.mjs` to validate and write `ch23.json`. |
 | `data/forces.json` | Army positions by date. **Drafted from general knowledge and not checked against an atlas.** |
 | `data/status.json` | Who controlled each territory, by date, on modern outlines |
+| `data/labels.json` | Period names for countries, seas and rivers |
+| `data/water.json` | Rivers and lakes, cut by `scripts/build-water.mjs` |
 | `data/basemap.json` | Natural Earth outlines (public domain), cut by `scripts/build-basemap.mjs` |
+
+Design rules and their sources are in [docs/map-design.md](docs/map-design.md).
 
 Each scene has its own date because the book moves back and forth in time. Audiobook time is converted to a page using word counts, so it is approximate.
 

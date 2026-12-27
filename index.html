@@ -1,34 +1,34 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Third Reich reading map</title>
-<meta name="claude:search" content="Reading companion map for chapter 23 of The Rise and Fall of the Third Reich, covering Barbarossa and the Balkans. Enter a page number or audiobook time to see where events happen and roughly where armies stand on a 1940-41 map of Europe. An interactive historical atlas or book map with a page slider.">
+<meta name="claude:search" content="Reading companion map for chapter 23 of The Rise and Fall of the Third Reich, covering Barbarossa and the Balkans. Enter a page number or audiobook time to see where events happen and roughly where armies stand on a pale 1940-41 map of Europe, with a timeline and locator map. An interactive historical atlas or book map.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
 <main>
 <section id="mapbox" aria-label="Map"><svg id="map" role="img" aria-label="Map of places in the current passage"></svg>
 <div id="date"></div>
 <div id="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit">Fit</button></div>
+<svg id="inset" aria-hidden="true"></svg><div id="scale"><i></i><span></span></div>
 <div id="tip" hidden></div></section>
+<svg id="when" role="img" aria-label="Date of this passage on a timeline from June 1940 to July 1941"></svg>
 <section id="panel">
-<header><h1>Barbarossa: The Turn of Russia</h1><p>Shirer, <i>The Rise and Fall of the Third Reich</i>, chapter 23</p></header>
+<nav><button id="prev" aria-label="Previous passage"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><input id="slide" type="range" step="0.05" aria-label="Position in chapter"><button id="next" aria-label="Next passage"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></nav>
+<article id="scene" aria-live="polite"></article>
 <form id="where">
 <label for="page">Page<input id="page" inputmode="numeric" autocomplete="off"></label>
 <label for="time">Time into chapter<input id="time" placeholder="h:mm:ss" autocomplete="off"></label>
 <button>Go</button></form>
-<input id="slide" type="range" step="0.05" aria-label="Position in chapter">
 <p id="msg" role="status"></p>
-<nav><button id="prev">Previous</button><button id="next">Next</button></nav>
-<article id="scene" aria-live="polite"></article>
-<label class="chk" for="forces"><input id="forces" type="checkbox" checked> Show armies (approximate positions)</label>
-<div id="legend"></div>
-<h2>Units on the map</h2><div id="units"></div>
-<h2>On this page</h2><ol id="list"></ol>
+<div id="more"><h2>Also on this page</h2><ol id="list"></ol></div>
+<h2>Reading the map</h2><div id="key"></div>
+<label class="chk" for="forces"><input id="forces" type="checkbox" checked> Show armies (approximate)</label>
+<div id="units"></div>
 <details><summary>Match your edition or recording</summary>
 <p>Page numbers follow an edition where this chapter starts on page 713 and its text ends on 765. Enter where it starts and ends in yours.</p>
 <div class="row"><label for="p0">First page<input id="p0" inputmode="numeric"></label><label for="p1">Last page<input id="p1" inputmode="numeric"></label></div>
 <label for="len">Chapter length in your recording<input id="len" placeholder="h:mm:ss"></label>
 <p>Time is converted by word count, so expect to land within a page or two. Without a length, the site assumes 155 words a minute.</p></details>
-<details><summary>How accurate is this?</summary><p>Events and page positions come from reading the chapter. Army positions are drafted from general knowledge and have not been checked against an atlas. Borders use modern outlines coloured by who held them on the date shown, so northern Transylvania, divided France and eastern Poland are simplified. Land outlines: Natural Earth.</p></details>
+<details><summary>How accurate is this?</summary><p>Events and page positions come from reading the chapter. Army positions and the July 1941 front are drafted from general knowledge and have not been checked against an atlas; the front is drawn with a soft edge for that reason. Borders use modern outlines tinted by who held them on the date shown, so northern Transylvania, divided France and eastern Poland are simplified. Land and water: Natural Earth.</p></details>
+<p class="src">Shirer, <i>The Rise and Fall of the Third Reich</i>, chapter 23, “Barbarossa: The Turn of Russia”</p>
 </section></main>
 <script src="vendor/d3.min.js"></script><script src="vendor/topojson-client.min.js"></script><script src="app.js"></script></body></html>
