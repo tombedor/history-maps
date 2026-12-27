@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"
 const SIDES = { G: 'Germany and occupied', A: 'Italy, Axis-aligned', B: 'Britain and allies', S: 'Soviet Union', V: 'Vichy French', N: 'Neutral' };
 const CITIES = ['berlin', 'moscow', 'london', 'rome', 'paris', 'kiev', 'leningrad', 'bucharest', 'warsaw', 'athens', 'belgrade'];
 const asOf = (track, d) => track.reduce((hit, t) => t[0] <= d ? t : hit, null);
+const BOX = { G: ['#14191a', '#fff'], S: ['#7d1f10', '#fff'], A: ['#e3e6e8', '#14191a'], B: ['#fff', '#a3212b'] };
 const nice = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const secs = t => { const m = t.trim().match(/^(?:(\d+):)?(\d{1,3}):(\d\d)$/); return m && +m[3] < 60 && (!m[1] || +m[2] < 60) ? (m[1] || 0) * 3600 + m[2] * 60 + +m[3] : null; };
 const load = () => { try { return JSON.parse(localStorage.getItem('hm-ch23')) || {}; } catch { return {}; } };
@@ -50,7 +51,7 @@ function fit() {
 }
 function overlay() {
   if (!ch || !W) return;
-  const s = ch.scenes[index()], boxes = [], seen = [];
+  const s = ch.scenes[index()], boxes = [], seen = []; let lines = '', hidden = 0;
   const hits = b => b[0] < 2 || b[1] < 2 || b[2] > W - 2 || b[3] > H - 2 || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
   const inView = ([x, y]) => x > 0 && y > 0 && x < W && y < H;
   let arrows = '', dots = '', text = '', marks = '';
@@ -70,15 +71,17 @@ function overlay() {
   };
   for (const k of s.at) label(ch.places[k].n, at(ch.places[k].c), '', 15);
   if ($('forces').checked) for (const u of live(s.d)) {
-    const p = at([u.at[1], u.at[2]]); if (!inView(p)) continue; seen.push(u);
+    const p = at([u.at[1], u.at[2]]); if (!inView(p)) continue;
     const w = u.l.length * 6.6 + 10; let c = null;
-    for (const r of [0, 18, 32, 46]) { for (let a = 0; a < 8 && !c; a++) { const x = p[0] + r * Math.cos(a * Math.PI / 4), y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2, y - 9, x + w / 2, y + 9]; if (!hits(b)) { c = [x, y]; boxes.push(b); } } if (c) break; }
-    if (!c) continue;
-    marks += `<g class="unit" data-n="${esc(u.n)}"><line x1="${p[0]}" y1="${p[1]}" x2="${c[0]}" y2="${c[1]}" stroke="var(--ink)"/><rect x="${c[0] - w / 2}" y="${c[1] - 9}" width="${w}" height="18" fill="var(--${u.s})" stroke="var(--ink)" stroke-width="1.5"/><text class="u" x="${c[0]}" y="${c[1] + 4.5}">${esc(u.l)}</text></g>`;
+    for (const r of [0, 18, 30]) { for (let a = 0; a < 8 && !c; a++) { const x = p[0] + r * Math.cos(a * Math.PI / 4), y = p[1] + r * Math.sin(a * Math.PI / 4), b = [x - w / 2, y - 9, x + w / 2, y + 9]; if (!hits(b)) { c = [x, y]; boxes.push(b); } } if (c) break; }
+    if (!c) { hidden++; continue; }
+    seen.push(u); lines += `<line x1="${p[0]}" y1="${p[1]}" x2="${c[0]}" y2="${c[1]}" stroke="var(--ink)"/>`;
+    marks += `<g class="unit" data-n="${esc(u.n)}"><rect x="${c[0] - w / 2}" y="${c[1] - 9}" width="${w}" height="18" fill="${BOX[u.s][0]}" stroke="${BOX[u.s][1]}" stroke-width="1.5"/><text class="u" style="fill:${BOX[u.s][1]}" x="${c[0]}" y="${c[1] + 4.5}">${esc(u.l)}</text></g>`;
   }
   for (const k of CITIES) if (!s.at.includes(k)) { const p = at(ch.places[k].c); if (inView(p) && label(ch.places[k].n, p, 'c', 13)) dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--ink)"/>` + dots; }
-  over.html(arrows + dots + marks + text);
-  $('units').innerHTML = seen.length ? seen.map(u => `<div><b>${esc(u.l)}</b> ${esc(u.n)}${u.g ? `, ${esc(u.g)}` : ''}</div>`).join('') : 'None in view.';
+  over.html(arrows + lines + dots + marks + text);
+  $('units').innerHTML = seen.length ? seen.map(u => `<div><b style="background:${BOX[u.s][0]};color:${BOX[u.s][1]}">${esc(u.l)}</b> ${esc(u.n)}${u.g ? `, ${esc(u.g)}` : ''}</div>`).join('') : hidden ? '' : 'None in view.';
+  if (hidden) $('units').insertAdjacentHTML('beforeend', `<p>${hidden} more in this area. Zoom in to see them.</p>`);
 }
 function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) fit(); }
 

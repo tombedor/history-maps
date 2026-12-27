@@ -23,7 +23,7 @@ article h3{font:600 27px/1.1 "Barlow Condensed",sans-serif;margin:18px 0 4px}
 article p{margin:0 0 8px}article .d{color:var(--dim)}article .n{font-size:14px;color:var(--dim)}
 .chk{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink);font-size:16px}.chk input{width:20px;height:20px;accent-color:var(--ink)}
 #legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}#legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;background:var(--c);border:1px solid var(--ink)}
-#units{font-size:15px}#units b{font-weight:600}#units div{padding:2px 0}
+#units{font-size:15px}#units b{font-weight:600;border:1px solid;padding:0 5px;margin-right:4px}#units p{margin:4px 0;color:var(--dim)}#units div{padding:2px 0}
 #list{list-style:none;margin:0;padding:0}#list button{width:100%;height:auto;min-height:44px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 4px;font-weight:500}#list [aria-current]{background:var(--mark);color:#14191a}
 details{border-top:1px solid var(--line);margin-top:16px}summary{padding:10px 0;cursor:pointer;font-weight:600}details+details{margin-top:0}details p{font-size:15px;margin:0 0 10px}
 #date{position:absolute;left:0;top:0;background:var(--ink);color:var(--bg);font:600 26px/1 "Barlow Condensed",sans-serif;padding:10px 14px;pointer-events:none}

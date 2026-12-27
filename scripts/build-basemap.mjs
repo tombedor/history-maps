@@ -7,7 +7,7 @@ const { scale: [kx, ky], translate: [tx, ty] } = topo.transform;
 const lines = topo.arcs.map(a => { let x = 0, y = 0; return a.map(p => [(x += p[0]) * kx + tx, (y += p[1]) * ky + ty]); });
 const ring = r => r.flatMap(i => i < 0 ? [...lines[~i]].reverse() : lines[i]);
 const inside = ([x, y], pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [a, b] = pts[i], [d, e] = pts[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
-const splits = { Russia: { Kaliningrad: [21.2, 54.7] }, Greece: { Crete: [24.9, 35.2] } };
+const splits = { Russia: { Kaliningrad: [21.2, 54.7] }, Greece: { Crete: [24.9, 35.2], Rhodes: [28.0, 36.2] } };
 const near = pts => pts.some(([x, y]) => x > -26 && x < 64 && y > 13 && y < 73);
 const out = [];
 for (const g of topo.objects.countries.geometries) {
