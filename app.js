@@ -53,20 +53,24 @@ const linked = () => { const m = location.hash.match(/^#p(\d+(?:\.\d+)?)$/); ret
 const step = n => { const s = ch.scenes[index() + n]; if (s) go(s.p); };
 const side = (id, d) => asOf(status[id] || [], d)?.[1] || 'N';
 function draw() {
-  const i = index(), s = ch.scenes[i], page = Math.floor(pos + 1e-6);
+  const i = index(), s = ch.scenes[i];
   $('page').value = toUser(pos); $('slide').value = pos; $('slide').setAttribute('aria-valuetext', `Page ${toUser(pos)}, ${s.t}`);
-  const text = `Page ${toUser(s.p)}, ${nice(s.d)}`; $('date').textContent = nice(s.d);
+  const text = `From page ${toUser(s.p)}, ${nice(s.d)}`; $('date').textContent = nice(s.d);
   $('prev').setAttribute('aria-disabled', i === 0); $('next').setAttribute('aria-disabled', i === ch.scenes.length - 1);
   if (shown !== i || $('scene').dataset.text !== text) $('scene').innerHTML = `<h1 tabindex="-1">${esc(s.t)}</h1><p class="d">${text}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`;
   $('scene').dataset.text = text; shown = i;
   const does = { t: 'travel or message', g: 'planned move', a: 'planned move' }, name = k => ch.places[k].n;
   $('map').setAttribute('aria-label', `Map, ${nice(s.d)}: ${s.t}. Places: ${s.at.map(name).join(', ')}.` + (s.go.length ? ` Moves: ${s.go.map(([a, b, k]) => `${name(a)} to ${name(b)} (${does[k] || 'military move'})`).join('; ')}.` : ''));
-  const here = ch.scenes.filter(x => x !== s && Math.floor(x.p) === page); $('more').hidden = !here.length;
+  const here = ch.scenes.filter(x => x !== s && toUser(x.p) === toUser(pos)); $('more').hidden = !here.length;
   $('list').innerHTML = here.map(x => `<li><button data-p="${x.p}">${esc(x.t)}</button></li>`).join('');
-  land.selectAll('path.t').attr('fill', d => `var(--${side(d.id, s.d)})`);
-  const geo = topo.objects.countries, kin = (a, b) => side(a.id, s.d) === side(b.id, s.d);
-  land.select('.b').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && !kin(a, b))));
-  land.select('.i').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && kin(a, b))));
+  const own = topo.objects.countries.geometries.map(g => side(g.id, s.d)).join('');
+  if (draw.own !== own) { // rebuilding borders is slow, so only when a territory changes hands
+    draw.own = own;
+    land.selectAll('path.t').attr('fill', d => `var(--${side(d.id, s.d)})`);
+    const geo = topo.objects.countries, kin = (a, b) => side(a.id, s.d) === side(b.id, s.d);
+    land.select('.b').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && !kin(a, b))));
+    land.select('.i').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && kin(a, b))));
+  }
   const f = forces.fronts.find(f => f.from <= s.d), curve = l => d3.line().curve(d3.curveCatmullRom)(l.map(proj));
   land.select('.taken').attr('d', f ? curve(f.line) + 'L' + f.back.map(proj).join('L') + 'Z' : null).attr('fill', f ? `var(--${f.side})` : null);
   land.selectAll('.soft,.front').attr('d', f ? curve(f.line) : null);
@@ -97,9 +101,9 @@ function fit(jump) {
   const slim = W < 560, s = ch.scenes[index()], pts = [...s.at, ...s.go.flatMap(g => g.slice(0, 2))].filter(k => !(slim && s.far?.includes(k))).map(k => proj(ch.places[k].c));
   const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), w = Math.max(x1 - x0, 190), h = Math.max(y1 - y0, 150);
   const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 135 : 160)) / h, 7), t = d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? -2 : 8) - k * (y0 + y1) / 2).scale(k);
-  if (calm.matches || jump === true) return svg.interrupt().call(zoom.transform, t);
-  $('mapbox').classList.add('fly'); const done = () => { $('mapbox').classList.remove('fly'); overlay(); };
-  svg.transition().duration(550).call(zoom.transform, t).on('end interrupt', done);
+  if (calm.matches || jump === true) { fit.run = (fit.run || 0) + 1; $('mapbox').classList.remove('fly'); return svg.interrupt().call(zoom.transform, t); }
+  $('mapbox').classList.add('fly'); const run = fit.run = (fit.run || 0) + 1, done = () => { if (run !== fit.run) return; $('mapbox').classList.remove('fly'); overlay(); };
+  svg.transition().duration(550).call(zoom.transform, t).on('end interrupt cancel', done);
 }
 const ruler = document.createElement('canvas').getContext('2d'), FONT = { m: '600 20px "Barlow Condensed"', p: '600 16px "Barlow Condensed"', u: '600 15px "Barlow Condensed"', c: '500 13px Barlow', land: '500 13px Barlow', sea: 'italic 500 14px Barlow', river: 'italic 500 13px Barlow' };
 const wide = (t, f) => { ruler.font = FONT[f]; return ruler.measureText(t).width + (f === 'land' ? t.length * 1.9 : f === 'sea' ? t.length : 0); };
@@ -159,7 +163,7 @@ function overlay() {
   $('over').dataset.arrows = path_.n || 0;
   over.html(back + arrows + lines + dots + marks + text);
   $('units').innerHTML = !$('forces').checked ? '' : (seen.map(u => `<div><svg viewBox="0 0 34 20">${sign(u.k, u.s)}</svg><span>${esc(u.n)}</span></div>`).join('') || '<p>No armies in view.</p>') + (hidden ? `<p>${hidden} more in this area. Zoom in to see them.</p>` : '');
-  const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000].findLast(v => v <= km) || 25;
+  const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000].filter(v => v <= km).pop() || 25;
   $('scale').firstChild.style.width = step / km * 100 + 'px'; $('scale').lastChild.textContent = `${step} km / ${Math.round(step * .621)} mi`;
 }
 let insetPath;
@@ -195,11 +199,11 @@ $('tokey').onclick = () => $('keyhead').scrollIntoView({ behavior: calm.matches 
 addEventListener('hashchange', () => { const p = ch && linked(); if (p) go(p); });
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.p); $('scene').firstChild.focus(); } });
-$('forces').onchange = overlay; $('fit').onclick = () => fit();
+$('forces').onchange = () => { $('tip').hidden = true; overlay(); }; $('fit').onclick = () => fit();
 $('zin').onclick = () => svg.call(zoom.scaleBy, 1.5); $('zout').onclick = () => svg.call(zoom.scaleBy, 1 / 1.5);
 for (const id of ['p0', 'p1', 'len']) $(id).addEventListener('change', () => {
   const a = +$('p0').value, b = +$('p1').value, l = $('len').value.trim();
-  if (!(b > a) || (l && !secs(l))) return $('msg2').textContent = 'Check these: the last page must come after the first, and length looks like 2:35:00.';
+  if (!(a >= 1 && b > a) || (l && !secs(l))) return $('msg2').textContent = 'Check these: the last page must come after the first, and length looks like 2:35:00.';
   set = { p0: a, p1: b, len: l }; go(pos);
 });
 $('map').addEventListener('click', e => {
@@ -209,7 +213,7 @@ $('map').addEventListener('click', e => {
 const fonts = Promise.all(['600 16px "Barlow Condensed"', '500 13px Barlow', 'italic 500 13px Barlow'].map(f => document.fonts.load(f))).catch(() => {});
 Promise.all([...['ch23', 'basemap', 'status', 'forces', 'labels', 'water'].map(u => fetch(`data/${u}.json`).then(r => { if (!r.ok) throw Error(u); return r.json(); })), fonts]).then(r => {
   [ch, topo, status, forces, names, water] = r;
-  const old = load(); set = old.set || { p0: ch.first, p1: ch.last, len: '' };
+  const old = load(); set = old.set?.p1 > old.set?.p0 ? old.set : { p0: ch.first, p1: ch.last, len: '' };
   $('p0').value = set.p0; $('p1').value = set.p1; $('len').value = set.len; $('slide').min = ch.first; $('slide').max = ch.last + .95;
   const fixed = (c, d) => land.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke').attr('d', d || null), all = topojson.feature(topo, topo.objects.countries).features;
   land.selectAll('path.t').data(all).join('path').attr('class', 't').attr('d', path);
@@ -221,7 +225,7 @@ Promise.all([...['ch23', 'basemap', 'status', 'forces', 'labels', 'water'].map(u
   const f = land.append('g').attr('clip-path', 'url(#ussr)'); for (const c of ['soft', 'front']) f.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke');
   const pic = s => `<svg viewBox="0 0 34 20">${s}</svg>`, item = (s, t) => `<div>${pic(s)}<span>${t}</span></div>`;
   $('key').innerHTML = item('<circle cx="17" cy="10" r="7" fill="var(--ink)"/>', 'Main place') + item('<circle cx="17" cy="10" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>', 'Also mentioned') + item(arrow([-10, 11], [44, 11], 'G').s, 'Military move') + item(arrow([-10, 11], [44, 11], 'g').s, 'Planned move') + item(arrow([-10, 11], [44, 11], 't').s, 'Travel or message') + item('<path d="M0 10h34" stroke="var(--uG)" stroke-width="12" opacity=".18"/><path d="M0 10h34" stroke="var(--uG)" stroke-width="2.6"/>', 'Front, approximate') + item(sign('inf', 'G'), 'Army') + item(sign('arm', 'G'), 'Armor') + item(sign('grp', 'G'), 'Army group, Soviet front or district') + item(sign('sea', 'B'), 'Fleet') + item(sign('air', 'G'), 'Air force') + Object.entries(SIDES).map(([k, n]) => item(`<rect x="5" y="2" width="24" height="16" fill="var(--${k})" stroke="var(--dim)"/>`, n)).join('');
-  svg.call(zoom); pos = linked() || old.pos || ch.first; draw(); shown = -1; size(); go(pos, 'jump');
+  svg.call(zoom); pos = linked() || (Number.isFinite(old.pos) && old.pos) || ch.first; draw(); shown = -1; size(); go(pos, 'jump');
 }).catch(e => { $('msg').textContent = 'The map data did not load. Reload to try again.'; console.error(e); });
 const ro = new ResizeObserver(size); ro.observe($('mapbox'));
 }

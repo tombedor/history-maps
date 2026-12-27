@@ -24,7 +24,7 @@ Checked in December 2026 by comparing each claim with published references found
 - The army list is a selection. It leaves out, among others, most air forces and the Syrian campaign.
 
 ## Where Shirer and later sources differ
-The page shows these as notes: Hitler's whereabouts on June 21, 1941, the place of the Yugoslav surrender, the Tass statement's date, Directive No. 30's date, the Commissar speech, Belgrade's death toll, the Barbarossa delay, the Hendaye protocol and Napoleon's Niemen crossing.
+The page shows these as notes: where the July 29, 1940 briefing took place, Hitler's whereabouts on June 21, 1941, the place of the Yugoslav surrender, the Tass statement's date, Directive No. 30's date, the Commissar speech, Belgrade's death toll, the Barbarossa delay, the Hendaye protocol and Napoleon's Niemen crossing.
 
 ## Main sources
 - Soviet-German line: [FRUS 1939, vol. 1, no. 501](https://history.state.gov/historicaldocuments/frus1939v01/d501)
