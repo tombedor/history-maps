@@ -16,7 +16,7 @@ const svg = d3.select('#map'), land = svg.append('g'), over = svg.append('g').at
 const MAPS = {
   europe: { proj: d3.geoConicConformal().parallels([35, 60]).rotate([-20, 0]).center([0, 50]).scale(900).translate([0, 0]), box: [0, 95, 1150, 1010], min: [190, 150], cities: CITIES },
   atlantic: { proj: d3.geoAzimuthalEqualArea().rotate([38, -38]).scale(520).translate([0, 0]).clipAngle(88), box: [0, 0, 1080, 960], min: [230, 180], cities: ['washington', 'newyork', 'london', 'berlin', 'paris', 'rome', 'moscow', 'reykjavik', 'dakar'] },
-  world: { proj: d3.geoNaturalEarth1().rotate([-150, 0]).scale(260).translate([0, 0]).precision(.3), box: [0, -10, 1430, 760], min: [130, 105], cities: ['washington', 'berlin', 'moscow', 'london', 'tokyo', 'singapore', 'manila', 'vladivostok', 'pearl'] } };
+  world: { proj: d3.geoNaturalEarth1().rotate([-150, 0]).scale(260).translate([0, 0]).precision(.3), box: [0, -52, 1430, 640], min: [130, 105], cities: ['washington', 'berlin', 'moscow', 'london', 'tokyo', 'singapore', 'manila', 'vladivostok', 'pearl'] } };
 let map = 'europe', proj = MAPS.europe.proj, path = d3.geoPath(proj);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); $('tip').hidden = true; if (tour) { if (e.sourceEvent) tour.free = true; if (!tour.on) paint(); return; } if (!$('mapbox').classList.contains('fly')) overlay(); });
@@ -55,10 +55,10 @@ function go(p, how = 'fly') {
   if (tour) leave();
   p = Math.min(books.at(-1).last + .99, Math.max(books[0].first, p));
   const b = books.find(b => p < b.last + 1) || books.at(-1); if (b !== ch) { open(b); how = 'jump'; } p = Math.max(b.first, p);
-  const to = scene(p).map || 'europe'; if (!MAPS[to].topo) { const n = go.n = (go.n || 0) + 1; return fetchWorld().then(ok => ok && n === go.n && go(p, how)); } go.n = 0;
+  let to = scene(p).map || 'europe'; if (!MAPS[to].topo && how === 'without') to = 'europe'; else if (!MAPS[to].topo) { const n = go.n = (go.n || 0) + 1; return fetchWorld().then(ok => n === go.n && go(p, ok ? how : 'without')); } go.n = 0;
   if (to !== map) { turn(to); shown = -1; how = 'jump'; }
-  pos = p; $('msg').textContent = $('msg2').textContent = ''; $('tip').hidden = true; $('time').value = ''; save(); link();
-  const fresh = index() !== shown; draw(); if (fresh) fit(how === 'jump'); else overlay();
+  pos = p; if (how !== 'without') $('msg').textContent = ''; $('msg2').textContent = ''; $('tip').hidden = true; $('time').value = ''; save(); link();
+  const fresh = index() !== shown; draw(); if (fresh) fit(how !== 'fly'); else overlay();
 }
 const link = () => { try { history.replaceState(null, '', '#p' + +pos.toFixed(2)); } catch {} };
 const linked = () => { const m = location.hash.match(/^#p(\d+(?:\.\d+)?)$/); return m && books.some(b => +m[1] >= b.first && +m[1] < b.last + 1) ? +m[1] : null; };
@@ -98,7 +98,7 @@ function draw() {
 function territory(d) {
   const M = MAPS[map], own = M.topo.objects.countries.geometries.map(g => side(g.id, d)).join('');
   if (M.own !== own) { // rebuilding borders is slow, so only when a territory changes hands
-    M.own = own;
+    if (M.own) M.g.classed('live', true); M.own = own; // fade changes of hands, not the first colors
     M.g.selectAll('path.t').attr('fill', c => `var(--${side(c.id, d)})`);
     const geo = M.topo.objects.countries, kin = (a, b) => side(a.id, d) === side(b.id, d);
     M.g.select('.b').attr('d', path(topojson.mesh(M.topo, geo, (a, b) => a !== b && !kin(a, b))));
@@ -139,7 +139,7 @@ function when(s) {
 }
 // A folded group sits on its most central German army, so it never lands in empty country or on an ally.
 const middle = us => { const ps = us.map(u => proj(u.c)), [x, y] = [0, 1].map(i => d3.mean(ps, p => p[i])); return us[d3.minIndex(ps, p => Math.hypot(p[0] - x, p[1] - y))].c; };
-const mine = () => forces.units.filter(u => !!u.m === (map !== 'europe')); // which units this map shows
+const mine = () => forces.units.filter(u => map === 'europe' ? !u.m : u.m === 'world' || u.m === map); // which units this map shows
 function live(d, k) {
   const on = mine().filter(u => !(u.end && u.end <= d)).map(u => ({ ...u, at: asOf(u.t, d), ...(u.was && d < u.was.until && u.was) })).filter(u => u.at).map(u => ({ ...u, c: [u.at[1], u.at[2]] }));
   if (d < FOLD) return on;
@@ -151,15 +151,16 @@ function live(d, k) {
   return out;
 }
 const at = c => view.apply(proj(c) || [-9999, -9999]);
-function frame(keys) {
+function frame(keys, near = 1) { // near below 1 lets a scene show a smaller area than usual
   const slim = W < 560, pts = keys.map(k => proj(ch.places[k].c));
-  const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), [mw, mh] = MAPS[map].min, w = Math.max(x1 - x0, mw), h = Math.max(y1 - y0, mh);
-  const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 135 : 160)) / h, 7);
-  return d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? -2 : 8) - k * (y0 + y1) / 2).scale(k);
+  const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), [mw, mh] = MAPS[map].min.map(v => v * near), w = Math.max(x1 - x0, mw), h = Math.max(y1 - y0, mh);
+  const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 135 : 160)) / h, near < 1 ? 11 : 7), cx = (x0 + x1) / 2; let cy = (y0 + y1) / 2;
+  if (map === 'world') { const [, by, , bh] = MAPS.world.box, half = H / k / 2; cy = half * 2 > bh ? by : Math.min(by + bh / 2 - half, Math.max(by - bh / 2 + half, cy)); } // no empty band above or below the world
+  return d3.zoomIdentity.translate(W / 2 - k * cx, H / 2 + (slim ? -2 : 8) - k * cy).scale(k);
 }
 function fit(jump) {
   if (tour) return aim(true);
-  const s = ch.scenes[index()], t = frame([...s.at, ...s.go.flatMap(g => g.slice(0, 2))].filter(k => !(W < 560 && s.far?.includes(k))));
+  const s = ch.scenes[index()], t = frame([...s.at, ...s.go.flatMap(g => g.slice(0, 2))].filter(k => !(W < 560 && s.far?.includes(k))), s.near);
   if (calm.matches || jump === true) { fit.run = (fit.run || 0) + 1; $('mapbox').classList.remove('fly'); return svg.interrupt().call(zoom.transform, t); }
   $('mapbox').classList.add('fly'); const run = fit.run = (fit.run || 0) + 1, done = () => { if (run !== fit.run) return; $('mapbox').classList.remove('fly'); overlay(); };
   svg.transition().duration(550).call(zoom.transform, t).on('end interrupt cancel', done);
@@ -227,14 +228,15 @@ function overlay() {
   ruled();
 }
 function ruled() {
-  const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000, 4000].filter(v => v <= km).pop() || 25;
-  $('scale').firstChild.style.width = step / km * 100 + 'px'; $('scale').lastChild.textContent = `${step} km / ${Math.round(step * .621)} mi`;
+  const mid = map !== 'europe', [a, b] = (mid ? [[W / 2 - 50, H / 2], [W / 2 + 50, H / 2]] : [[W - 160, H - 20], [W - 60, H - 20]]).map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000, 4000].filter(v => v <= km).pop() || 25;
+  $('scale').firstChild.style.width = step / km * 100 + 'px'; $('scale').lastChild.textContent = `${step} km / ${Math.round(step * .621)} mi${mid && !(W < 560) ? ' at the center' : ''}`; // wide maps change scale across the sheet
 }
 function inset(s) {
   const el = $('inset'), show = view.k > (map === 'europe' ? W < 560 ? 1.1 : 1.7 : W < 560 ? .8 : 1.4); el.style.display = show ? '' : 'none'; if (!show) return false;
   const w = el.clientWidth, h = el.clientHeight, M = MAPS[map], [bx, by, bw, bh] = M.box, k = Math.min(w / bw, h / bh), t = [w / 2 - bx * k, h / 2 - by * k];
   M.inset ||= path(topojson.merge(M.topo, M.topo.objects.countries.geometries));
-  const under = s.at.some(q => { const [x, y] = at(ch.places[q].c); return x < w + 24 && y > H - h - 24 && y < H; }); el.classList.toggle('alt', under);
+  const pts = s.at.map(q => at(ch.places[q].c)), near = (x0, y0, x1, y1) => pts.some(([x, y]) => x > x0 - 12 && y > y0 - 12 && x < x1 + 12 && y < y1 + 12), under = near(0, H - h - 12, w + 12, H);
+  el.classList.toggle('alt', under); if (under && near(W - w - 12, H - h - 72, W, H)) { el.style.display = 'none'; return false; } // places in both corners: do without
   const [x0, y0] = view.invert([0, 0]), [x1, y1] = view.invert([W, H]);
   if (el.dataset.map !== map) { el.dataset.map = map; el.innerHTML = `<g><path d="${M.inset}"/></g><rect/>`; }
   el.firstChild.setAttribute('transform', `translate(${t}) scale(${k})`); for (const [n, v] of Object.entries({ x: t[0] + x0 * k, y: t[1] + y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k })) el.lastChild.setAttribute(n, v);
@@ -265,7 +267,7 @@ function seek(i) {
 }
 // Points the camera at the stop: at once, or as a flight that lasts the hop. Panning or zooming by hand stops it until Fit or the next stop.
 function aim(now) {
-  const s = tour.stops[tour.i], last = tour.stops[tour.i - 1], from = tour.side && last && last.map === s.map ? last.at : [], t = frame([...from, ...s.at, ...(s.to || []), ...(s.go || []).flatMap(g => g.slice(0, 2))]), look = v => [...v.invert([W / 2, H / 2]), W / v.k];
+  const s = tour.stops[tour.i], last = tour.stops[tour.i - 1], from = tour.side && last && last.map === s.map ? last.at : [], t = frame([...from, ...s.at, ...(s.to || []), ...(s.go || []).flatMap(g => g.slice(0, 2))], s.near), look = v => [...v.invert([W / 2, H / 2]), W / v.k];
   tour.free = false; tour.cam = d3.interpolateZoom(look(view), look(t));
   // Armies fold into their group when the target view is too tight to tell them apart; settled per stop so markers do not flip mid-move.
   tour.fold = new Map(); const end = +day(s.d);
@@ -341,7 +343,7 @@ function paint() {
     for (const { u, v, c, lead } of list) { if (!lead || t <= since || tour.e < hop()) continue; const n = 24, ps = []; for (let i = 0; i <= n; i++) { const p = where(u, since + (t - since) * i / n); if (p) ps.push(view.apply(p)); }
       const line = 'M' + ps.map(p => p.map(z => z.toFixed(1))).join('L'); if (Math.hypot(ps[0][0] - c[0], ps[0][1] - c[1]) > 8 || ps.length > 3) trails += `<path d="${line}" fill="none" stroke="var(--bg)" stroke-width="9" opacity=".45" stroke-linejoin="round" stroke-linecap="round"/><path d="${line}" fill="none" stroke="var(--u${v.s})" stroke-width="5" opacity=".5" stroke-linejoin="round" stroke-linecap="round"/>`; }
     for (const { p, w } of list) boxes.push([p[0] - w + 1, p[1] - 9, p[0] + w - 1, p[1] + 9]);
-    const names_ = () => s.at.forEach(k => label(k, ch.places[k].n, spot(k), 'p', 9, '', ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb'])); let named = false;
+    const place = (k, gap = 9) => label(k, ch.places[k].n, spot(k), 'p', gap, '', ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb']), first = s.at.filter(k => s.t.includes(ch.places[k].n)), names_ = () => s.at.filter(k => !first.includes(k)).forEach(k => place(k)); let named = false; for (const k of first) place(k) || place(k, 24) || place(k, 38); // a place in the title is always named
     for (const { u, v, p: c, lead } of d3.sort(list, q => q.lead ? Math.max(0, s.cast.indexOf(q.v.l)) : 99)) { if (!lead && !named) { named = true; names_(); }
       const order = t >= +day(FOLD) && u.t[0][2] > 44 ? (v.s === 'S' ? ['R', 'Rt', 'Rb', 'B', 'T'] : ['L', 'Lt', 'Lb', 'B', 'T']) : ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb'], gap = v.k === 'grp' ? 18 : 15;
       const mark = `<g class="unit" data-n="${esc(v.n)}" opacity="${lead ? 1 : .45}">${sign(v.k, v.s, ...c)}</g>`; marks = lead ? marks + mark : mark + marks;
@@ -414,7 +416,7 @@ function drawLand(id) {
 function turn(id) { map = id; proj = MAPS[id].proj; path = d3.geoPath(proj); for (const [k, M] of Object.entries(MAPS)) M.g?.attr('display', k === id ? null : 'none'); if (tour) tour.sides = {}; }
 const json = u => fetch(`data/${u}.json`).then(r => { if (!r.ok) throw Error(u); return r.json(); });
 let far_; // the wide maps load when a passage first needs them
-const fetchWorld = () => { $('msg').textContent = 'Loading the wide map\u2026'; return far_ ||= json('world').then(w => { for (const id of ['atlantic', 'world']) { MAPS[id].topo = w; drawLand(id); } turn(map); $('msg').textContent = ''; return true; }).catch(e => { far_ = null; $('msg').textContent = 'The wide map did not load. Try again.'; console.error(e); }); };
+const fetchWorld = () => { $('msg').textContent = 'Loading the wide map\u2026'; return far_ ||= json('world').then(w => { const land = w.objects.countries; land.geometries = land.geometries.filter(g => g.id !== 'Antarctica'); for (const id of ['atlantic', 'world']) { MAPS[id].topo = w; drawLand(id); } turn(map); $('msg').textContent = ''; return true; }).catch(e => { far_ = null; $('msg').textContent = 'The wide map did not load. Try again.'; console.error(e); }); };
 Promise.all([Promise.all(CHAPTERS.map(n => json('ch' + n))), ...['basemap', 'status', 'forces', 'labels', 'water'].map(json), fonts]).then(r => {
   [books, topo, status, forces, names, water] = r; for (const u of forces.units) { u.ms = u.t.map(q => +day(q[0])); u.stop = u.end ? +day(u.end) : Infinity; }
   MAPS.europe.topo = topo; $('chapter').innerHTML = books.map(b => `<option value="${b.chapter}">${b.chapter}. ${esc(b.title)}</option>`).join('');

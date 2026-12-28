@@ -9,10 +9,10 @@ const opt = (k, v) => v && v.length ? { [k]: v } : {}, arrow = g => { const [pat
 let failed = 0;
 for (const n of CHAPTERS) {
   const c = (await import(`../data/ch${n}.mjs`)).default, bad = [], used = new Set([...CITIES, ...WIDE]);
-  const { S, KIND = {}, LEAD = {}, HIDE = {}, FAR = {}, MAP = {}, armies = [], people = {} } = c;
-  const scenes = S.map(([p, d, t, s, at, go = [], note]) => ({ p, d, t, s, at, go: go.map(g => { const a = arrow(g); a[2] ||= KIND[p]; return a; }), ...opt('note', note), ...opt('map', MAP[p]), ...opt('lead', LEAD[p]), ...opt('hide', HIDE[p]), ...opt('far', FAR[p]) }));
+  const { S, KIND = {}, LEAD = {}, HIDE = {}, FAR = {}, MAP = {}, NEAR = {}, armies = [], people = {} } = c;
+  const scenes = S.map(([p, d, t, s, at, go = [], note]) => ({ p, d, t, s, at, go: go.map(g => { const a = arrow(g); a[2] ||= KIND[p]; return a; }), ...opt('note', note), ...opt('map', MAP[p]), ...opt('lead', LEAD[p]), ...opt('hide', HIDE[p]), ...opt('far', FAR[p]), ...(NEAR[p] && { near: NEAR[p] }) }));
   // A person's stop may end with the name of the map it is drawn on; an army stop too.
-  const tours = [...(armies.length ? [{ id: 'armies', n: c.armiesName || 'The armies', stops: armies.map(([p, d0, d, secs, t, s, at, cast, go = [], note, map]) => ({ p, d0, d, secs, t, s, at, cast, ...opt('go', go.map(arrow)), ...opt('note', note), ...opt('map', map) })) }] : []),
+  const tours = [...(armies.length ? [{ id: 'armies', n: c.armiesName || 'The armies', stops: armies.map(([p, d0, d, secs, t, s, at, cast, go = [], note, map]) => ({ p, d0, d, secs, t, s, at, cast, ...opt('go', go.map(arrow)), ...opt('note', note), ...opt('map', map), ...(NEAR[p] && { near: NEAR[p] }) })) }] : []),
     ...Object.entries(people).map(([id, [who, side, stops]]) => ({ id, n: who, side, stops: stops.map(([p, d, k, t, s, to, note, map]) => ({ p, d, at: [k], t, s, ...opt('to', to), ...opt('note', note), ...opt('map', map) })) }))];
   const spots = s => [...s.at, ...(s.to || []), ...(s.go || []).flatMap(g => g.slice(0, 2))];
   const check = (s, where) => {
@@ -25,7 +25,7 @@ for (const n of CHAPTERS) {
   };
   scenes.forEach((s, i) => { check(s, s.t); if (i && s.p <= scenes[i - 1].p) bad.push('order of ' + s.t); });
   for (const t of tours) t.stops.forEach((s, i) => { check(s, `${t.id}: ${s.t}`); if (t.side && i && s.d < t.stops[i - 1].d) bad.push(`order in ${t.id}: ${s.t}`); });
-  for (const [m, keys] of Object.entries({ KIND, LEAD, HIDE, FAR, MAP })) for (const k of Object.keys(keys)) if (!S.some(s => s[0] === +k)) bad.push(`${m} has page ${k}, which is no scene`);
+  for (const [m, keys] of Object.entries({ KIND, LEAD, HIDE, FAR, MAP, NEAR })) for (const k of Object.keys(keys)) if (!S.some(s => s[0] === +k)) bad.push(`${m} has page ${k}, which is no scene`);
   if (c.words.length !== c.last - c.first + 1) bad.push(`${c.words.length} word counts for ${c.last - c.first + 1} pages`);
   if (bad.length) { console.error(`Chapter ${n}:\n  ` + bad.join('\n  ')); failed = 1; continue; }
   const places = Object.fromEntries([...used].map(k => [k, { n: P[k][0], c: P[k].slice(1), ...(AREA.includes(k) && { area: true }) }]));

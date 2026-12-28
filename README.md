@@ -2,7 +2,7 @@
 
 A map companion for reading history books. Enter a page or audiobook time and see where the passage takes place, who held what, and roughly where the armies were.
 
-Prototype: chapter 23 of Shirer's *The Rise and Fall of the Third Reich* (66 scenes, June 1940 to July 1941).
+Covers chapters 23 to 25 of Shirer's *The Rise and Fall of the Third Reich*: Barbarossa, the battle for Moscow, and Pearl Harbor (160 scenes, June 1940 to April 1942).
 
 Run it: `python3 -m http.server` in this folder, then open http://localhost:8000. There is no build step.
 
@@ -10,14 +10,20 @@ Run it: `python3 -m http.server` in this folder, then open http://localhost:8000
 
 | File | Contents |
 |---|---|
-| `data/ch23.mjs` | Scenes: page position, date, paraphrased summary, places, arrows. Edit this, then run `node data/ch23.mjs` to validate and write `ch23.json`. |
-| `data/forces.json` | Army positions by date, approximate. See [docs/accuracy.md](docs/accuracy.md). |
-| `data/tours.mjs` | What the Play button shows: 16 army stages and eight people, each stop with a date, place and page. Run `node data/tours.mjs` after `ch23.mjs`. |
+| `data/ch23.mjs`, `ch24.mjs`, `ch25.mjs` | One chapter each: scenes (page, date, paraphrased summary, places, arrows) and what Play shows. Edit these, then run `node scripts/build-chapters.mjs` to check them and write the `.json` files. |
+| `data/places.mjs` | Coordinates of every place, shared by all chapters |
+| `data/forces.json` | Army positions, front lines and pockets by date, approximate. See [docs/accuracy.md](docs/accuracy.md). |
 | `data/status.json` | Who controlled each territory, by date |
 | `data/regions.json` | Areas cut out of modern outlines (Vichy zone, Bialystok and others) |
 | `data/labels.json` | Period names for countries, seas and rivers |
 | `data/water.json` | Rivers and lakes, cut by `scripts/build-water.mjs` |
-| `data/basemap.json` | Natural Earth outlines (public domain), cut by `scripts/build-basemap.mjs`, then `scripts/split-regions.mjs` |
+| `data/basemap.json`, `data/world.json` | Natural Earth outlines (public domain) for the Europe map and for the Atlantic and world maps, cut by `scripts/build-basemap.mjs`, then `scripts/split-regions.mjs`. The world file loads only when a passage needs it. |
+
+## Adding a chapter
+
+1. Write `data/chNN.mjs` in the format described at the top of `data/ch23.mjs`, with page numbers that continue from the chapter before.
+2. Add new places to `data/places.mjs`, and new positions, fronts and changes of control to `data/forces.json` and `data/status.json`.
+3. Add the number to `CHAPTERS` in `scripts/build-chapters.mjs` and in `app.js`, then run the script.
 
 Design rules and their sources are in [docs/map-design.md](docs/map-design.md).
 

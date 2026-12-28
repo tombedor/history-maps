@@ -4,6 +4,8 @@ const KIND = { 767:'G', 768.15:'t', 768.35:'t', 769.6:'g', 770.5:'g', 770.75:'g'
 const TANKS = ['2nd Panzer', '3rd Panzer', '4th Panzer', '4th Army'];
 const LEAD = { 767: ['Army Group Centre', 'Western Front'], 767.6: ['18th Army', 'Leningrad Front', 'Army Group North'], 769.6: ['Army Group Centre', 'Army Group North', 'Army Group South'], 770.5: ['Army Group Centre', 'Western Front'], 770.75: ['Army Group Centre', 'Army Group South'], 772.25: ['2nd Panzer', '1st Panzer', 'Southwestern Front'], 772.8: TANKS, 773.15: TANKS, 774: ['1st Panzer', 'Southern Front'], 774.1: ['1st Panzer', 'Southern Front'], 774.3: ['1st Panzer'], 775.4: ['2nd Panzer'], 776.2: TANKS, 776.55: TANKS, 777.1: TANKS, 777.4: ['Western Front', 'Kalinin Front', ...TANKS], 778.45: ['11th Army', 'Kerch landing'], 780.8: ['9th Army', 'Kalinin Front'], 781.05: ['4th Army', 'Western Front'], 781.4: ['4th Army', 'Western Front'], 782.75: ['Japanese carriers', 'US Pacific Fleet'] };
 const FAR = { 772.93: ['murmansk'], 782.1: ['vologda'] };
+// How much smaller than usual an area to show, where the action is close together.
+const NEAR = { 772.25: .6, 772.8: .6, 773.15: .6, 774: .6, 774.1: .6, 775.4: .5, 776.2: .42, 776.55: .42, 776.68: .42, 777.1: .42, 777.4: .5, 778.45: .5, 780.8: .55, 781.05: .5, 781.4: .5, 781.65: .7 };
 const MAP = { 782.75: 'world' };
 const S = [
 [767,'1941-07-14','Three weeks in, and nearly won','Bock\u2019s army group has driven 450 miles to the edge of Smolensk. Hitler is so sure of victory that he shifts arms production to ships and planes, for use against Britain and perhaps America.',['smolensk','moscow','leningrad','kiev','bialystok'],['bialystok>smolensk']],
@@ -29,7 +31,7 @@ const S = [
 [775.4,'1941-11-21','\u201cReached their end\u201d','Guns freeze and fires are lit under tanks to start them. After a panic south of Tula, Guderian asks to have his orders changed.',['tula','bogoroditsk','orel'],[],'Shirer\u2019s Bogorodsk is Bogoroditsk, southeast of Tula.'],
 [776.2,'1941-11-22','\u201cOne final heave\u201d','German armies stand twenty to thirty miles from Moscow on three sides. Bock compares it to the Marne, where the last battalion decided the battle.',['moscow','klin','naro','tula']],
 [776.55,'1941-12-01','The last attack','Tanks push from the north and from near Tula, with infantry in the center. Soviet resistance is harder than ever.',['moscow','klin','naro','tula'],['klin>moscow','naro>moscow','tula>kashira']],
-[776.68,'1941-12-02','In sight of the Kremlin','A German reconnaissance unit reaches the suburb of Khimki and is thrown out the next morning.',['khimki','moscow'],[],'Sources disagree about which unit it was, and doubt that anyone saw the Kremlin\u2019s spires.'],
+[776.68,'1941-12-02','In sight of the Kremlin','A German reconnaissance unit reaches the suburb of Khimki and is thrown out the next morning.',['khimki','moscow','klin'],[],'Sources disagree about which unit it was, and doubt that anyone saw the Kremlin\u2019s spires.'],
 [777.1,'1941-12-05','Stopped','It is 36 below zero, Fahrenheit. All along the 200-mile front around Moscow the attack has failed, and Guderian must pull back.',['moscow','tula','klin','kashira']],
 [777.4,'1941-12-06','Zhukov strikes back','A hundred Soviet divisions attack in deep snow. Hitler did not know that they existed.',['moscow','klin','tula','kalinin'],['moscow>klin','kashira>tula','moscow>naro'],'The attack began at Kalinin on December 5. Zhukov had led the front since October 10, about eight weeks, not six.'],
 [778.2,'1941-12-25','The generals fall','Bock is replaced on December 18 and Guderian on Christmas Day. Hoepner is thrown out of the Army.',['smolensk','orel','moscow','rzhev'],[],'Some sources date Guderian\u2019s dismissal to December 26. Hoepner went in January 1942.'],
@@ -86,8 +88,8 @@ guderian: ['Guderian', 'G', [
 [778.2,'1941-12-25','orel','Dismissed','Hitler removes him for ordering a retreat without permission.'],
 ]],
 rundstedt: ['Rundstedt', 'G', [
-[769.1,'1941-07-16','uman','Has his doubts','He sees soon after the start that what he had been told about Russia was nonsense.',[],'Shirer names no place or day. The marker stands in the area of his army group.'],
+[769.1,'1941-07-16','zhitomir','Has his doubts','He sees soon after the start that what he had been told about Russia was nonsense.',[],'Shirer names no place or day. The marker stands in the area of his army group.'],
 [772.95,'1941-10-02','poltava','Laughs out loud','He is told to go four hundred miles beyond the Dnieper, to Stalingrad and the Maikop oil.',['stalingrad','maikop'],'Shirer does not say where he was. His headquarters was later at Poltava.'],
 [774.3,'1941-11-30','poltava','Refuses to hold','He wires that standing still is madness. The same night he loses his command.',['lair']],
 ]] };
-export default { chapter: 24, title: 'A Turn of the Tide', first: 767, last: 782, range: ['1941-07-01', '1942-05-05'], words: [401,646,631,524,539,582,596,640,550,601,605,628,549,524,589,411], S, KIND, LEAD, FAR, MAP, armies, people };
+export default { chapter: 24, title: 'A Turn of the Tide', first: 767, last: 782, range: ['1941-07-01', '1942-05-05'], words: [401,646,631,524,539,582,596,640,550,601,605,628,549,524,589,411], S, KIND, LEAD, FAR, MAP, NEAR, armies, people };

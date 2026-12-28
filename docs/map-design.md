@@ -11,5 +11,6 @@
 | Standard symbols, simplified | Crossed box army, oval armor | [NATO symbols](https://www.historyofwar.org/articles/concepts_natomap.html) |
 | Small screens get less, not smaller | Armies fold into army groups when zoomed out; stepper instead of scroll effects | [The Pudding](https://pudding.cool/process/responsive-scrollytelling/) |
 | Markers never cross the front | Displaced markers may only move away from the enemy | House rule |
+| Use the smallest map that holds the passage | Europe by default; Atlantic (equal area) and world (centered on the Pacific) only when a scene needs them. European armies are left off the wide maps | House rule |
 
 The key also carries color meanings in words, so color is never the only cue for a unit.
