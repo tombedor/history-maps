@@ -21,7 +21,9 @@ Checked in December 2026 by comparing each claim with published references found
 - Stalin's "suspects a British plot" has no exact day in the book.
 
 ## Front lines after July 3, 1941 (chapters 24 and 25)
-- **These are the least certain thing on the map.** The lines for 15 dates between July 16, 1941 and February 28, 1942 were drawn by hand, through towns whose dates of capture are well known. They were not traced from a published map. Expect errors of tens of kilometers away from those towns.
+- **November 15 to February 18: traced from maps 3, 4, 7 and 13 of Ziemke and Bauer, [*Moscow to Stalingrad*](https://www.ibiblio.org/hyperwar/USA/USA-EF-Decision/) (US Army, public domain).** Their dated lines between the Volga above Kalinin and Rostov were placed by the towns marked on each map, which land about 2 km (at most 9 km) from their true positions. The lines drawn by hand before that were typically 6 to 13 km off, and 51 km at worst.
+- The remaining lines are drawn by hand through towns with known dates: all of July to October, the front north of Ostashkov, and the south in 1942. They were compared by eye with the book's maps 2 and 5, not traced. Expect larger errors.
+- Lines for November 21 and 28 and December 1 blend the traced lines before and after.
 - Between dated lines the front slides evenly. That movement is drawn, not sourced.
 - Pockets (Tallinn, the Estonian islands, Odessa, Kiev, Oranienbaum, Vyazma, Bryansk, Sevastopol, Demyansk) are rough ovals in the right area.
 - The Finnish front has three dated lines.
@@ -30,7 +32,7 @@ Checked in December 2026 by comparing each claim with published references found
 - Army and fleet markers after July 1941 show the right area, not a headquarters. Most were placed from general knowledge.
 - Checked by search extracts: Orel, Rostov, Klin, Kalinin and Kaluga dates; command changes at Moscow; US landing in Iceland; Robin Moor and Reuben James positions; the carrier fleet's route and sailing date; the loss of Prince of Wales and Repulse.
 - Approximate: where the Niblack, Greer and Kearny incidents took place.
-- Not confirmed outside Shirer and Ciano: Hitler's flight to Kleist in early December 1941. Not checked: the Crimean landings' exact dates, and those of Borovsk and Sukhinichi.
+- Hitler's flight to Mariupol, the fall of Kalinin, Tikhvin, Klin and Yelets, and the retreat from Rostov follow Ziemke and Bauer. The Feodosia landing's date (December 29) follows the [Kerch article](https://en.wikipedia.org/wiki/Battle_of_the_Kerch_Peninsula). Not checked: the exact days for Borovsk and Sukhinichi.
 - Japanese-held China is drawn as one simplified area.
 
 ## Not verified
