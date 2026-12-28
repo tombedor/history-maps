@@ -14,6 +14,12 @@ Checked in December 2026 by comparing each claim with published references found
 - Army Groups North, Centre and South took those names around the invasion. The map uses them from May 22.
 - Petsamo's line, and the southern edge of Cyrenaica.
 
+## Play view
+- **Armies** glide between the dated points in `data/forces.json`. Dates and points were checked as above; the path and speed between them are drawn, not sourced. Run `node scripts/check-moves.mjs` to list paths that cross water.
+- The front line appears only on July 3, 1941, the one date it was checked for. Before that, only the armies advance.
+- **People** (`data/tours.mjs`) follow the chapter page by page. Outside knowledge is marked in a note: Buchanan Castle, Mytchett, Ditchley Park, Hitler's whereabouts on June 21, 1941. The three British places were confirmed by search extracts ([Imperial War Museum](https://blogs.iwm.org.uk/partnerships/2021/05/part-two-rudolf-hess-mission-peace-guest-post-linda-parker), [Langworth on Ditchley](https://richardlangworth.com/hess-flight-1941)). Sources disagree on the day of Lord Simon's visit; the page keeps Shirer's June 10. No source was found for Schulenburg spending his September 1940 leave in Berlin; Shirer says only Germany.
+- Stalin's "suspects a British plot" has no exact day in the book.
+
 ## Not verified
 - Fourth and Ninth Army positions on July 3; First Panzer Group on May 22. Fourth Army took over Panzer Groups 2 and 3 about July 3 and passed its infantry to Second Army.
 - Twelfth Army's arrival in Rumania and its June 1941 headquarters (sources conflict between Athens and Salonika).

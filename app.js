@@ -8,11 +8,11 @@ const day = d => new Date(d + 'T12:00'), nice = d => day(d).toLocaleDateString('
 const secs = t => { const m = t.trim().match(/^(?:(\d+):)?(\d{1,3}):(\d\d)$/); return m && +m[3] < 60 && (!m[1] || +m[2] < 60) ? (m[1] || 0) * 3600 + m[2] * 60 + +m[3] : null; };
 const load = () => { try { return JSON.parse(localStorage.getItem('hm-ch23')) || {}; } catch { return {}; } };
 const save = () => { try { localStorage.setItem('hm-ch23', JSON.stringify({ pos, set })); } catch {} };
-let ch, topo, status, forces, names, water, pos, set, view = d3.zoomIdentity, W = 0, H = 0, shown = -1;
+let ch, tours, tour = null, topo, status, forces, names, water, pos, set, view = d3.zoomIdentity, W = 0, H = 0, shown = -1;
 const svg = d3.select('#map'), land = svg.append('g'), over = svg.append('g').attr('id', 'over');
 const proj = d3.geoConicConformal().parallels([35, 60]).rotate([-20, 0]).center([0, 50]).scale(900).translate([0, 0]);
 const path = d3.geoPath(proj), calm = matchMedia('(prefers-reduced-motion: reduce)');
-const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); $('tip').hidden = true; if (!$('mapbox').classList.contains('fly')) overlay(); });
+const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); $('tip').hidden = true; if (tour) { if (e.sourceEvent) tour.free = true; if (!tour.on) paint(); return; } if (!$('mapbox').classList.contains('fly')) overlay(); });
 
 // Position is stored in the reference pagination; these convert to the reader's edition and recording.
 const span = () => (set.p1 - set.p0) / (ch.last - ch.first);
@@ -45,6 +45,7 @@ function arrow(p, q, kind, bend = 1) {
 }
 // Moving within a scene keeps the reader's zoom; only a new scene reframes the map.
 function go(p, how = 'fly') {
+  if (tour) leave();
   pos = Math.min(ch.last + .99, Math.max(ch.first, p)); $('msg').textContent = $('msg2').textContent = ''; $('tip').hidden = true; $('time').value = ''; save(); link();
   const fresh = index() !== shown; draw(); if (fresh) fit(how === 'jump'); else overlay();
 }
@@ -63,26 +64,30 @@ function draw() {
   $('map').setAttribute('aria-label', `Map, ${nice(s.d)}: ${s.t}. Places: ${s.at.map(name).join(', ')}.` + (s.go.length ? ` Moves: ${s.go.map(([a, b, k]) => `${name(a)} to ${name(b)} (${does[k] || 'military move'})`).join('; ')}.` : ''));
   const here = ch.scenes.filter(x => x !== s && toUser(x.p) === toUser(pos)); $('more').hidden = !here.length;
   $('list').innerHTML = here.map(x => `<li><button data-p="${x.p}">${esc(x.t)}</button></li>`).join('');
-  const own = topo.objects.countries.geometries.map(g => side(g.id, s.d)).join('');
+  territory(s.d); when(s);
+}
+// Who holds what on a date: fills, borders and the front.
+function territory(d) {
+  const own = topo.objects.countries.geometries.map(g => side(g.id, d)).join('');
   if (draw.own !== own) { // rebuilding borders is slow, so only when a territory changes hands
     draw.own = own;
-    land.selectAll('path.t').attr('fill', d => `var(--${side(d.id, s.d)})`);
-    const geo = topo.objects.countries, kin = (a, b) => side(a.id, s.d) === side(b.id, s.d);
+    land.selectAll('path.t').attr('fill', c => `var(--${side(c.id, d)})`);
+    const geo = topo.objects.countries, kin = (a, b) => side(a.id, d) === side(b.id, d);
     land.select('.b').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && !kin(a, b))));
     land.select('.i').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && kin(a, b))));
   }
-  const f = forces.fronts.find(f => f.from <= s.d), curve = l => d3.line().curve(d3.curveCatmullRom)(l.map(proj));
+  const f = forces.fronts.find(f => f.from <= d), curve = l => d3.line().curve(d3.curveCatmullRom)(l.map(proj));
   land.select('.taken').attr('d', f ? curve(f.line) + 'L' + f.back.map(proj).join('L') + 'Z' : null).attr('fill', f ? `var(--${f.side})` : null);
   land.selectAll('.soft,.front').attr('d', f ? curve(f.line) : null);
-  when(s);
 }
+const months_ = ['1940-06-01', '1941-07-15'], along = w => d3.scaleTime(months_.map(day), [18, w - 18]);
 function when(s) {
-  const el = $('when'), w = el.clientWidth, h = el.clientHeight, x = d3.scaleTime([day('1940-06-01'), day('1941-07-15')], [18, w - 18]), y = h - 14, narrow = w < 720;
+  const el = $('when'), w = el.clientWidth, h = el.clientHeight, x = along(w), y = h - 14, narrow = w < 720;
   const months = d3.timeMonth.every(1).range(new Date(1940, 5, 1), day('1941-07-15')).filter((m, i) => !narrow || i % 3 === 0 || m.getMonth() === 0).filter(m => !narrow || m.getMonth() !== 11 && (w > 380 || m.getMonth() !== 2)), X = Math.max(18, x(day(s.d)));
   el.innerHTML = `<line x1="18" x2="${w - 18}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>` +
     months.map(m => `<text x="${Math.max(18, x(m))}" ${x(m) < 40 ? 'style="text-anchor:start"' : ''} y="${h < 50 ? 15 : 19}" ${m.getMonth() === 0 ? 'style="fill:var(--ink);font-weight:600"' : ''}>${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || +m === +months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
-    ch.scenes.map(q => `<line x1="${Math.max(18, x(day(q.d)))}" x2="${Math.max(18, x(day(q.d)))}" y1="${y - 5}" y2="${y + 5}" stroke="var(--dim)" stroke-width="1.5" opacity=".6"/>`).join('') +
-    (day(s.d) < day('1940-06-01') ? `<path d="M10 ${y}l10-7v14z" fill="var(--uS)"/>` : `<circle cx="${X}" cy="${y}" r="7" fill="var(--uS)" stroke="var(--bg)" stroke-width="2"/>`);
+    (tour ? tour.stops : ch.scenes).map(q => `<line x1="${Math.max(18, x(day(q.d)))}" x2="${Math.max(18, x(day(q.d)))}" y1="${y - 5}" y2="${y + 5}" stroke="var(--dim)" stroke-width="1.5" opacity=".6"/>`).join('') +
+    (day(s.d) < day('1940-06-01') ? `<path d="M10 ${y}l10-7v14z" fill="var(--uS)"/>` : `<circle id="now" cx="${X}" cy="${y}" r="7" fill="var(--uS)" stroke="var(--bg)" stroke-width="2"/>`);
 }
 // A folded group sits on its most central German army, so it never lands in empty country or on an ally.
 const middle = us => { const ps = us.map(u => proj(u.c)), [x, y] = [0, 1].map(i => d3.mean(ps, p => p[i])); return us[d3.minIndex(ps, p => Math.hypot(p[0] - x, p[1] - y))].c; };
@@ -97,10 +102,15 @@ function live(d, k) {
   return out;
 }
 const at = c => view.apply(proj(c));
-function fit(jump) {
-  const slim = W < 560, s = ch.scenes[index()], pts = [...s.at, ...s.go.flatMap(g => g.slice(0, 2))].filter(k => !(slim && s.far?.includes(k))).map(k => proj(ch.places[k].c));
+function frame(keys) {
+  const slim = W < 560, pts = keys.map(k => proj(ch.places[k].c));
   const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), w = Math.max(x1 - x0, 190), h = Math.max(y1 - y0, 150);
-  const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 135 : 160)) / h, 7), t = d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? -2 : 8) - k * (y0 + y1) / 2).scale(k);
+  const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 135 : 160)) / h, 7);
+  return d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? -2 : 8) - k * (y0 + y1) / 2).scale(k);
+}
+function fit(jump) {
+  if (tour) return aim(true);
+  const s = ch.scenes[index()], t = frame([...s.at, ...s.go.flatMap(g => g.slice(0, 2))].filter(k => !(W < 560 && s.far?.includes(k))));
   if (calm.matches || jump === true) { fit.run = (fit.run || 0) + 1; $('mapbox').classList.remove('fly'); return svg.interrupt().call(zoom.transform, t); }
   $('mapbox').classList.add('fly'); const run = fit.run = (fit.run || 0) + 1, done = () => { if (run !== fit.run) return; $('mapbox').classList.remove('fly'); overlay(); };
   svg.transition().duration(550).call(zoom.transform, t).on('end interrupt cancel', done);
@@ -108,7 +118,7 @@ function fit(jump) {
 const ruler = document.createElement('canvas').getContext('2d'), FONT = { m: '600 20px "Barlow Condensed"', p: '600 16px "Barlow Condensed"', u: '600 15px "Barlow Condensed"', c: '500 13px Barlow', land: '500 13px Barlow', sea: 'italic 500 14px Barlow', river: 'italic 500 13px Barlow' };
 const wide = (t, f) => { ruler.font = FONT[f]; return ruler.measureText(t).width + (f === 'land' ? t.length * 1.9 : f === 'sea' ? t.length : 0); };
 function overlay() {
-  if (!ch || !W) return;
+  if (!ch || !W) return; if (tour) return paint();
   const s = ch.scenes[index()], slim = W < 560, boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - (slim ? 150 : 312), H - (slim ? 54 : 66), W, H]], path_ = [], seen = [];
   const corner = inset(s); if (corner) boxes.push(corner);
   const cross = (b, o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1], hits = b => b[0] < 4 || b[1] < 4 || b[2] > W - 4 || b[3] > H - 4 || boxes.some(o => cross(b, o)), onPath = b => path_.some(([x, y]) => x > b[0] - 3 && x < b[2] + 3 && y > b[1] - 3 && y < b[3] + 3);
@@ -163,6 +173,9 @@ function overlay() {
   $('over').dataset.arrows = path_.n || 0;
   over.html(back + arrows + lines + dots + marks + text);
   $('units').innerHTML = !$('forces').checked ? '' : (seen.map(u => `<div><svg viewBox="0 0 34 20">${sign(u.k, u.s)}</svg><span>${esc(u.n)}</span></div>`).join('') || '<p>No armies in view.</p>') + (hidden ? `<p>${hidden} more in this area. Zoom in to see them.</p>` : '');
+  ruled();
+}
+function ruled() {
   const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000].filter(v => v <= km).pop() || 25;
   $('scale').firstChild.style.width = step / km * 100 + 'px'; $('scale').lastChild.textContent = `${step} km / ${Math.round(step * .621)} mi`;
 }
@@ -173,10 +186,131 @@ function inset(s) {
   insetPath ||= path(topojson.merge(topo, topo.objects.countries.geometries));
   const under = s.at.some(q => { const [x, y] = at(ch.places[q].c); return x < w + 24 && y > H - h - 24 && y < H; }); el.classList.toggle('alt', under);
   const [x0, y0] = view.invert([0, 0]), [x1, y1] = view.invert([W, H]);
-  el.innerHTML = `<g transform="translate(${t}) scale(${k})"><path d="${insetPath}"/></g><rect x="${t[0] + x0 * k}" y="${t[1] + y0 * k}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}"/>`;
+  if (!el.firstChild) el.innerHTML = `<g><path d="${insetPath}"/></g><rect/>`;
+  el.firstChild.setAttribute('transform', `translate(${t}) scale(${k})`); for (const [n, v] of Object.entries({ x: t[0] + x0 * k, y: t[1] + y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k })) el.lastChild.setAttribute(n, v);
   return under ? [W - w - 24, H - h - 80, W, H - 30] : [0, H - h - 20, w + 20, H];
 }
-function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) { when(ch.scenes[index()]); fit(true); } }
+function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) { when(tour ? tour.stops[tour.i] : ch.scenes[index()]); fit(true); } }
+
+// Play: a tour is a list of dated stops. Everything drawn follows from the stop and the seconds spent on it.
+const DAY = 864e5, iso = t => d3.timeFormat('%Y-%m-%d')(new Date(t)), hop = () => calm.matches ? 0 : tour.i || tour.id !== 'armies' ? 1.8 : 0;
+const lasts = s => hop() + Math.max(s.secs || 0, s.s.split(' ').length * .28 + 1.5);
+function start(id, on = true) {
+  svg.interrupt(); $('mapbox').classList.remove('fly'); $('tip').hidden = true;
+  tour = { ...tours.find(q => q.id === id), i: 0, e: 0, on, x2: tour?.x2 || $('speed').textContent === '2×' }; document.querySelector('main').classList.add('touring');
+  $('back').textContent = `Back to page ${toUser(pos)}`; seek(0);
+}
+function leave() { tour = null; document.querySelector('main').classList.remove('touring'); buttons(); shown = -1; }
+function buttons() { const on = tour?.on; $('play').lastChild.textContent = on ? 'Pause' : tour && tour.i === tour.stops.length - 1 && tour.e >= lasts(tour.stops[tour.i]) ? 'Replay' : 'Play'; $('play').querySelector('path').setAttribute('d', on ? 'M3 2h5v16H3zM12 2h5v16h-5z' : 'M5 2.5v15l12-7.5z'); }
+function seek(i) {
+  const s = tour.stops[i]; if (!s) return;
+  tour.i = i; tour.e = tour.on ? 0 : lasts(s); tour.free = false;
+  $('scene').innerHTML = `<h1 tabindex="-1">${esc(s.t)}</h1><p class="d">Page ${toUser(s.p)}, ${s.d0 && s.d0 !== s.d ? `${nice(s.d0)} to ${nice(s.d)}` : nice(s.d)}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`; $('scene').dataset.text = ''; $('panel').scrollTop = 0;
+  $('stop').textContent = `${i + 1} of ${tour.stops.length}`; $('read').textContent = `Go to page ${toUser(s.p)}`;
+  $('map').setAttribute('aria-label', `Map, ${nice(s.d)}: ${tour.n}. ${s.t}. Places: ${s.at.map(k => ch.places[k].n).join(', ')}.`);
+  $('prev').setAttribute('aria-disabled', i === 0); $('next').setAttribute('aria-disabled', i === tour.stops.length - 1);
+  when(s); aim(!tour.on || calm.matches); buttons(); run();
+}
+// Points the camera at the stop: at once, or as a flight that lasts the hop. Panning or zooming by hand stops it until Fit or the next stop.
+function aim(now) {
+  const s = tour.stops[tour.i], from = tour.side && tour.i ? tour.stops[tour.i - 1].at : [], t = frame([...from, ...s.at, ...(s.to || []), ...(s.go || []).flatMap(g => g.slice(0, 2))]), look = v => [...v.invert([W / 2, H / 2]), W / v.k];
+  tour.free = false; tour.cam = d3.interpolateZoom(look(view), look(t));
+  // Armies fold into their group when the target view is too tight to tell them apart; settled per stop so markers do not flip mid-move.
+  tour.fold = new Map(); const end = +day(s.d);
+  for (const [g, us] of d3.group(forces.units.filter(u => u.g && end >= +day(FOLD) && where(u, end)), u => u.g)) {
+    const ps = us.map(u => where(u, end)), size = Math.max(...[0, 1].map(i => d3.max(ps, p => p[i]) - d3.min(ps, p => p[i]))) * t.k, own = us.filter(u => u.s === 'G').map(u => ({ u, c: proj.invert(where(u, end)) }));
+    if (size < us.length * 27) { const c = middle(own); tour.fold.set(g, own.find(q => q.c === c).u); }
+  }
+  if (now) { look_(1); paint(); }
+}
+function look_(f) { const [x, y, w] = tour.cam(f), k = W / w; svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * x, H / 2 - k * y).scale(k)); }
+let ticking = 0;
+function run() {
+  cancelAnimationFrame(ticking); if (!tour?.on) return; let then = performance.now();
+  const tick = now => {
+    if (!tour?.on) return; const s = tour.stops[tour.i], h = hop();
+    tour.e += Math.min(100, now - then) / 1000 * (tour.x2 ? 2 : 1); then = now;
+    if (!tour.free && h && tour.e < h + .2) look_(d3.easeCubicInOut(Math.min(1, tour.e / h)));
+    if (tour.e >= lasts(s)) { if (tour.stops[tour.i + 1]) return seek(tour.i + 1); tour.on = false; buttons(); }
+    paint(); ticking = requestAnimationFrame(tick);
+  }; ticking = requestAnimationFrame(tick);
+}
+// A unit's map point at a moment: still at its last dated point, then gliding to the next over the days that move took.
+function where(u, t) {
+  if (t < u.ms[0] || t >= u.stop) return null; let i = u.ms.length - 1; while (u.ms[i] > t) i--;
+  const a = u.t[i], b = u.t[i + 1], p = proj([a[1], a[2]]); if (!b) return p;
+  const from = Math.max(u.ms[i], u.ms[i + 1] - (b[3]?.days ?? 5) * DAY), f = (t - from) / (u.ms[i + 1] - from); return f <= 0 ? p : glide([p, ...(b[3]?.via || []).map(c => proj(c)), proj([b[1], b[2]])], f);
+}
+function glide(ps, f) { const L = ps.slice(1).map((q, i) => Math.hypot(q[0] - ps[i][0], q[1] - ps[i][1])); let left = d3.sum(L) * f; for (let i = 0; i < L.length; i++) { if (left <= L[i] && L[i]) return ps[i].map((v, j) => v + (ps[i + 1][j] - v) * left / L[i]); left -= L[i]; } return ps[ps.length - 1]; }
+function moment() { // the clock: runs from the last stop to this one during the hop, then through the stop's own days
+  const s = tour.stops[tour.i], h = hop(), a = +day(s.d0 || s.d), b = +day(s.d), prev = tour.stops[tour.i - 1];
+  if (tour.e < h && prev) return +day(prev.d) + (a - day(prev.d)) * d3.easeCubicInOut(tour.e / h);
+  return s.secs && !calm.matches ? a + (b - a) * Math.min(1, (tour.e - h) / s.secs) : b;
+}
+function paint() {
+  if (!tour || !W) return;
+  const s = tour.stops[tour.i], slim = W < 560, t = moment(), d = iso(t), there = tour.e >= hop(), boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - 150, H - 54, W, H]];
+  if ($('date').textContent !== nice(d)) { $('date').textContent = nice(d); territory(d); }
+  $('now')?.setAttribute('cx', Math.max(18, along($('when').clientWidth)(t)));
+  const corner = inset(s); if (corner) boxes.push(corner);
+  const hits = (b, m = 0) => b[0] < 4 || b[1] < 4 || b[2] > W - 4 || b[3] > H - 4 || boxes.some(o => b[0] - m < o[2] && b[2] + m > o[0] && b[1] - m < o[3] && b[3] + m > o[1]), seenAt = ([x, y]) => x > -20 && y > -20 && x < W + 20 && y < H + 20;
+  let back = '', trails = '', arrows = '', dots = '', marks = '', text = ''; const sides = tour.sides ||= {};
+  // Labels keep the side they had, so they do not jump about while things move.
+  const label = (id, n, [x, y], f, gap, cls, order, style = '') => {
+    const w = wide(n, f), h = +FONT[f].match(/(\d+)px/)[1], spot = { R: [x + gap, y - h / 2], L: [x - gap - w, y - h / 2], T: [x - w / 2, y - gap - h], B: [x - w / 2, y + gap - 2], Rt: [x + gap - 3, y - h - 3], Rb: [x + gap - 3, y + 3], Lt: [x - gap - w + 3, y - h - 3], Lb: [x - gap - w + 3, y + 3] };
+    for (const o of new Set([sides[id], ...order].filter(o => o))) { const [lx, ly] = spot[o], b = [lx - 1, ly, lx + w + 2, ly + h]; if (hits(b, sides[id] === o ? 0 : 1)) continue; sides[id] = o; boxes.push(b); text += `<text class="${cls}" x="${lx}" y="${ly + h * .82}" ${style}>${esc(n)}</text>`; return true; }
+    sides[id] = null;
+  };
+  const spot = k => at(ch.places[k].c), dot = (k, big) => { const [x, y] = spot(k), r = big ? 7 : 4.5; boxes.push([x - r, y - r, x + r, y + r]); dots += big ? `<circle cx="${x}" cy="${y}" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2.5"/>` : `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>`; };
+  const draw_ = (a, b, k) => { const p = spot(a), q = spot(b); if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 24) arrows += arrow(p, q, k).s; };
+  if (tour.side) {
+    // A person: where they have been, the hop they are on, and who their orders and letters go to.
+    const color = `var(--u${tour.side})`, been = tour.stops.slice(0, tour.i + 1).map(q => q.at[0]), curve = (a, b) => { const p = spot(a), q = spot(b); return [p, [(p[0] + q[0]) / 2 - (q[1] - p[1]) * .14, (p[1] + q[1]) / 2 + (q[0] - p[0]) * .14], q]; };
+    const old = new Set(); for (let i = 1; i < been.length - 1; i++) if (been[i] !== been[i - 1]) { const id = [been[i - 1], been[i]].join(); if (!old.has(id)) { old.add(id); const [p, c, q] = curve(been[i - 1], been[i]); trails += `<path d="M${p}Q${c} ${q}" fill="none" stroke="${color}" stroke-width="2" opacity=".28"/>`; } }
+    const here = been[tour.i], prev = been[tour.i - 1]; let P = spot(here);
+    if (prev && prev !== here) {
+      const [p, c, q] = curve(prev, here), f = there ? 1 : d3.easeCubicInOut(tour.e / hop()), m = [0, 1].map(i => p[i] + (c[i] - p[i]) * f); P = [0, 1].map(i => m[i] + (c[i] + (q[i] - c[i]) * f - m[i]) * f);
+      trails += `<path d="M${p}Q${m} ${P}" fill="none" stroke="var(--bg)" stroke-width="7" opacity=".7"/><path d="M${p}Q${m} ${P}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`;
+    }
+    boxes.push([P[0] - 15, P[1] - 15, P[0] + 15, P[1] + 15]);
+    if (there) for (const k of s.to || []) draw_(here, k, 't');
+    marks = `<circle cx="${P[0]}" cy="${P[1]}" r="14" fill="${color}" stroke="var(--bg)" stroke-width="2.5"/><text class="who" x="${P[0]}" y="${P[1] + 5}">${esc(tour.n[0])}</text>`;
+    label('at:' + here, ch.places[here].n, spot(here), 'm', 19, 'm', ['R', 'L', 'T', 'B']);
+    for (const k of new Set([...(s.to || []), prev, ...been].filter(k => k && k !== here))) if (seenAt(spot(k))) { dot(k); label(k, ch.places[k].n, spot(k), 'p', 9, '', ['R', 'L', 'T', 'B']); }
+  } else {
+    s.at.forEach(k => dot(k));
+    if (there) for (const [a, b, k] of s.go || []) draw_(a, b, k);
+    const since = +day(s.d0 || s.d), list = [];
+    for (const u of forces.units) { let c = where(u, t); if (!c) continue; const rep = u.g && t >= +day(FOLD) && tour.fold.get(u.g); if (rep && rep !== u) continue;
+      c = view.apply(c); const v = rep ? { l: u.g, ls: u.g.replace('Army Group', 'AG'), k: 'grp', s: 'G', n: u.g } : u.was && d < u.was.until ? { ...u, ...u.was } : u, lead = s.cast.includes(v.l) || s.cast.includes(u.g); if (seenAt(c)) list.push({ u, v, c, lead }); }
+    // Markers that would sit on top of each other are nudged apart; trails still end at the true point.
+    for (const q of list) { q.p = [...q.c]; q.w = q.v.k === 'grp' ? 17 : 14; }
+    for (let i = 0; i < 8; i++) for (const [a, b] of list.flatMap((a, i) => list.slice(i + 1).map(b => [a, b]))) { const dx = b.p[0] - a.p[0], dy = b.p[1] - a.p[1], ox = a.w + b.w - Math.abs(dx), oy = 19 - Math.abs(dy); if (ox <= 0 || oy <= 0) continue; const j = ox < oy ? 0 : 1, m = (j ? oy : ox) / 2 * (((j ? dy : dx) || 1) < 0 ? -1 : 1); a.p[j] -= m; b.p[j] += m; }
+    for (const { u, v, c, lead } of list) { if (!lead || t <= since || tour.e < hop()) continue; const n = 24, ps = []; for (let i = 0; i <= n; i++) { const p = where(u, since + (t - since) * i / n); if (p) ps.push(view.apply(p)); }
+      const line = 'M' + ps.map(p => p.map(z => z.toFixed(1))).join('L'); if (Math.hypot(ps[0][0] - c[0], ps[0][1] - c[1]) > 8 || ps.length > 3) trails += `<path d="${line}" fill="none" stroke="var(--bg)" stroke-width="9" opacity=".45" stroke-linejoin="round" stroke-linecap="round"/><path d="${line}" fill="none" stroke="var(--u${v.s})" stroke-width="5" opacity=".5" stroke-linejoin="round" stroke-linecap="round"/>`; }
+    for (const { p, w } of list) boxes.push([p[0] - w + 1, p[1] - 9, p[0] + w - 1, p[1] + 9]);
+    const names_ = () => s.at.forEach(k => label(k, ch.places[k].n, spot(k), 'p', 9, '', ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb'])); let named = false;
+    for (const { u, v, p: c, lead } of d3.sort(list, q => q.lead ? Math.max(0, s.cast.indexOf(q.v.l)) : 99)) { if (!lead && !named) { named = true; names_(); }
+      const order = t >= +day(FOLD) && u.t[0][2] > 44 ? (v.s === 'S' ? ['R', 'Rt', 'Rb', 'B', 'T'] : ['L', 'Lt', 'Lb', 'B', 'T']) : ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb'], gap = v.k === 'grp' ? 18 : 15;
+      const mark = `<g class="unit" data-n="${esc(v.n)}" opacity="${lead ? 1 : .45}">${sign(v.k, v.s, ...c)}</g>`; marks = lead ? marks + mark : mark + marks;
+      if (lead || !slim) for (const l of v.ls ? [v.l, v.ls] : [v.l]) if (label(u.n, l, c, lead ? 'u' : 'c', gap, lead ? 'u' : 'c', order, lead ? `style="fill:var(--u${v.s})"` : '')) break;
+    }
+    if (!named) names_();
+  }
+  for (const k of CITIES) { const p = spot(k); if (s.at.includes(k) || !seenAt(p) || hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3])) continue; if (label('c:' + k, ch.places[k].n, p, 'c', 6, 'c', ['R', 'L'])) dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="var(--mid)"/>` + dots; }
+  const far = proj([21, 50])[0] - proj([20, 50])[0];
+  for (const kind of ['land', 'sea']) for (const n of names[kind]) if (!(n.from > d) && !(n.to <= d)) { const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * far * view.k * 1.05 : view.k < 2.2) continue; const b = [p[0] - w / 2 - 3, p[1] - 8, p[0] + w / 2 + 3, p[1] + 7]; if (hits(b)) continue; boxes.push(b); back += `<text class="${kind}" x="${p[0]}" y="${p[1] + 4}">${esc(n.n)}</text>`; }
+  $('approx').textContent = tour.side ? '' : slim ? 'Approximate' : 'Army positions approximate';
+  over.html(back + trails + arrows + dots + marks + text); ruled();
+}
+$('play').onclick = () => {
+  if (!tour) return start($('who').value);
+  const last = tour.i === tour.stops.length - 1 && tour.e >= lasts(tour.stops[tour.i]);
+  tour.on = !tour.on; if (tour.on && last) return seek(0); if (tour.on && tour.e >= lasts(tour.stops[tour.i])) return seek(tour.i && tour.i + 1); buttons(); run();
+};
+$('who').onchange = () => { if (tour) start($('who').value, tour.on); };
+$('speed').onclick = () => { const x2 = $('speed').textContent === '1×'; $('speed').textContent = x2 ? '2×' : '1×'; if (tour) tour.x2 = x2; };
+$('read').onclick = () => { const p = tour.stops[tour.i].p; go(p); $('scene').firstChild.focus(); }; $('back').onclick = () => go(pos);
 
 $('where').addEventListener('submit', e => {
   e.preventDefault(); const t = $('time').value.trim(), typed = +$('page').value;
@@ -188,19 +322,20 @@ $('page').addEventListener('input', () => { $('time').value = ''; });
 $('slide').addEventListener('input', e => go(+e.target.value, 'jump'));
 $('slide').addEventListener('keydown', e => { const n = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (n) { e.preventDefault(); step(n); } });
 $('mapbox').addEventListener('keydown', e => {
-  if (e.target !== $('map')) return; const d = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], z = { '+': 1.5, '=': 1.5, '-': 1 / 1.5 }[e.key];
+  if (e.target !== $('map')) return; if (tour && /^(Arrow|[-+=])/.test(e.key)) tour.free = true; const d = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], z = { '+': 1.5, '=': 1.5, '-': 1 / 1.5 }[e.key];
   if (d) svg.call(zoom.translateBy, d[0] * 70 / view.k, d[1] * 70 / view.k); else if (z) svg.call(zoom.scaleBy, z); else return; e.preventDefault();
 });
 $('when').addEventListener('click', e => {
-  const w = $('when').clientWidth, x = d3.scaleTime([day('1940-06-01'), day('1941-07-15')], [18, w - 18]), m = e.clientX - $('when').getBoundingClientRect().left;
+  const w = $('when').clientWidth, x = along(w), m = e.clientX - $('when').getBoundingClientRect().left;
+  if (tour) return seek(d3.minIndex(tour.stops, s => Math.abs(x(day(s.d)) - m)));
   go(ch.scenes[d3.minIndex(ch.scenes, s => Math.abs(Math.max(18, x(day(s.d))) - m))].p);
 });
 $('tokey').onclick = () => $('keyhead').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
 addEventListener('hashchange', () => { const p = ch && linked(); if (p) go(p); });
-$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+$('prev').onclick = () => tour ? seek(tour.i - 1) : step(-1); $('next').onclick = () => tour ? seek(tour.i + 1) : step(1);
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.p); $('scene').firstChild.focus(); } });
 $('forces').onchange = () => { $('tip').hidden = true; overlay(); }; $('fit').onclick = () => fit();
-$('zin').onclick = () => svg.call(zoom.scaleBy, 1.5); $('zout').onclick = () => svg.call(zoom.scaleBy, 1 / 1.5);
+const nudge = f => { if (tour) tour.free = true; svg.call(zoom.scaleBy, f); }; $('zin').onclick = () => nudge(1.5); $('zout').onclick = () => nudge(1 / 1.5);
 for (const id of ['p0', 'p1', 'len']) $(id).addEventListener('change', () => {
   const a = +$('p0').value, b = +$('p1').value, l = $('len').value.trim();
   if (!(a >= 1 && b > a) || (l && !secs(l))) return $('msg2').textContent = 'Check these: the last page must come after the first, and length looks like 2:35:00.';
@@ -211,8 +346,9 @@ $('map').addEventListener('click', e => {
   const r = $('mapbox').getBoundingClientRect(); tip.textContent = u.dataset.n; tip.style.left = Math.max(4, Math.min(e.clientX - r.left, W - 235)) + 'px'; tip.style.top = Math.min(e.clientY - r.top + 14, H - 80) + 'px';
 });
 const fonts = Promise.all(['600 16px "Barlow Condensed"', '500 13px Barlow', 'italic 500 13px Barlow'].map(f => document.fonts.load(f))).catch(() => {});
-Promise.all([...['ch23', 'basemap', 'status', 'forces', 'labels', 'water'].map(u => fetch(`data/${u}.json`).then(r => { if (!r.ok) throw Error(u); return r.json(); })), fonts]).then(r => {
-  [ch, topo, status, forces, names, water] = r;
+Promise.all([...['ch23', 'basemap', 'status', 'forces', 'labels', 'water', 'tours'].map(u => fetch(`data/${u}.json`).then(r => { if (!r.ok) throw Error(u); return r.json(); })), fonts]).then(r => {
+  [ch, topo, status, forces, names, water, tours] = r; for (const u of forces.units) { u.ms = u.t.map(q => +day(q[0])); u.stop = u.end ? +day(u.end) : Infinity; }
+  $('who').innerHTML = tours.map(q => `<option value="${q.id}">${esc(q.n)}</option>`).join('');
   const old = load(); set = old.set?.p1 > old.set?.p0 ? old.set : { p0: ch.first, p1: ch.last, len: '' };
   $('p0').value = set.p0; $('p1').value = set.p1; $('len').value = set.len; $('slide').min = ch.first; $('slide').max = ch.last + .95;
   const fixed = (c, d) => land.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke').attr('d', d || null), all = topojson.feature(topo, topo.objects.countries).features;

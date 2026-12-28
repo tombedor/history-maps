@@ -667,6 +667,27 @@
     20.63,
     39.88
    ]
+  },
+  "drymen": {
+   "n": "Buchanan Castle",
+   "c": [
+    -4.47,
+    56.06
+   ]
+  },
+  "mytchett": {
+   "n": "Mytchett",
+   "c": [
+    -0.73,
+    51.29
+   ]
+  },
+  "ditchley": {
+   "n": "Ditchley Park",
+   "c": [
+    -1.42,
+    51.89
+   ]
   }
  },
  "scenes": [

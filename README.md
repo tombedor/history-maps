@@ -12,6 +12,7 @@ Run it: `python3 -m http.server` in this folder, then open http://localhost:8000
 |---|---|
 | `data/ch23.mjs` | Scenes: page position, date, paraphrased summary, places, arrows. Edit this, then run `node data/ch23.mjs` to validate and write `ch23.json`. |
 | `data/forces.json` | Army positions by date, approximate. See [docs/accuracy.md](docs/accuracy.md). |
+| `data/tours.mjs` | What the Play button shows: 16 army stages and eight people, each stop with a date, place and page. Run `node data/tours.mjs` after `ch23.mjs`. |
 | `data/status.json` | Who controlled each territory, by date |
 | `data/regions.json` | Areas cut out of modern outlines (Vichy zone, Bialystok and others) |
 | `data/labels.json` | Period names for countries, seas and rivers |
