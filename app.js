@@ -126,7 +126,7 @@ const along = w => d3.scaleTime(months_.map(day), [18, w - 18]);
 // Month names that fit, always keeping January.
 function ticks(w) {
   const x = along(w), all = d3.timeMonth.range(d3.timeMonth.ceil(new Date(months_[0] + 'T00:00')), day(months_[1])), keep = [], room = m => m.getMonth() === 0 || +m === +all[0] ? 74 : 34;
-  for (const m of [...all.filter((m, i) => i === 0 || m.getMonth() === 0), ...all]) if (x(m) < w - 20 && !keep.includes(m) && keep.every(k => Math.abs(x(k) - x(m)) > (room(k) + room(m)) / 2 + (x(m) < 40 || x(k) < 40 ? 16 : 0))) keep.push(m);
+  for (const m of [...all.filter((m, i) => i === 0 || m.getMonth() === 0), ...all]) if (x(m) < w - (m.getMonth() ? 26 : 34) && !keep.includes(m) && keep.every(k => Math.abs(x(k) - x(m)) > (room(k) + room(m)) / 2 + (x(m) < 40 || x(k) < 40 ? 16 : 0))) keep.push(m);
   return d3.sort(keep);
 }
 function when(s) {

@@ -123,4 +123,4 @@ roosevelt: ['Roosevelt', 'U', [
 [802.2,'1941-12-06','washington','\u201cThis means war\u201d','That night he reads the decoded Japanese reply, but not where the blow will fall.',[],'','world'],
 [804.05,'1941-12-08','washington','Asks for war on Japan','He leaves Germany out of the speech and waits for Hitler.',['tokyo'],'','world'],
 ]] };
-export default { chapter: 25, title: 'The Turn of the United States', first: 783, last: 811, range: ['1941-02-15', '1942-01-10'], armiesName: 'The fleets', words: [403,509,585,574,579,636,584,577,576,594,535,574,617,630,566,540,518,601,545,585,519,704,521,667,536,534,554,565,224], S, KIND, LEAD, MAP, armies, people };
+export default { chapter: 25, title: 'The Turn of the United States', first: 783, last: 811, range: ['1941-02-15', '1942-01-31'], armiesName: 'The fleets', words: [403,509,585,574,579,636,584,577,576,594,535,574,617,630,566,540,518,601,545,585,519,704,521,667,536,534,554,565,224], S, KIND, LEAD, MAP, armies, people };
