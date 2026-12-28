@@ -1,12 +1,14 @@
 // Cuts regions whose 1939-41 holder differed from the modern owner out of data/basemap.json.
 // Regions are polygons in data/regions.json: {"Name": {"clip": ["Modern country"], "poly": [[lon, lat], ...]}}.
-// Usage: node scripts/split-regions.mjs <node_modules with polygon-clipping, topojson-client, topojson-server>
+// Usage: node scripts/split-regions.mjs <node_modules with polygon-clipping, topojson-client, topojson-server, topojson-simplify> [world]
+// With "world" it cuts data/world.json, adds the regions of data/regions-world.json, and simplifies the result.
 // Run it on a fresh output of build-basemap.mjs, not on its own output.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 const need = createRequire(resolve(process.argv[2]) + '/'), clip = need('polygon-clipping'), { feature } = need('topojson-client'), { topology } = need('topojson-server');
-const topo = JSON.parse(readFileSync('data/basemap.json')), regions = JSON.parse(readFileSync('data/regions.json'));
+const world = process.argv[3] === 'world', file = world ? 'data/world.json' : 'data/basemap.json';
+const topo = JSON.parse(readFileSync(file)), regions = { ...JSON.parse(readFileSync('data/regions.json')), ...(world && JSON.parse(readFileSync('data/regions-world.json'))) };
 // Far-eastern Russia crosses 180 degrees; unwrap it while cutting so rings stay simple.
 const turn = (g, on) => g.map(p => p.map(r => r.map(([x, y]) => on ? [x < -100 ? x + 360 : x, y] : [x > 180 ? x - 360 : x, y])));
 const land = new Map(feature(topo, topo.objects.countries).features.map(f => [f.id, f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates]));
@@ -35,5 +37,9 @@ for (const polys of land.values()) for (const p of polys) p.forEach((ring, i) =>
     return [a, ...on.sort((m, n) => m.t - n.t).map(o => o.q)];
   });
 });
-const out = topology({ countries: { type: 'FeatureCollection', features: [...land].map(([id, coordinates]) => ({ type: 'Feature', id, properties: {}, geometry: { type: 'MultiPolygon', coordinates } })) } }, 1e6);
-writeFileSync('data/basemap.json', JSON.stringify(out)); console.log(land.size, 'territories,', fresh.length, 'points checked');
+let out = topology({ countries: { type: 'FeatureCollection', features: [...land].map(([id, coordinates]) => ({ type: 'Feature', id, properties: {}, geometry: { type: 'MultiPolygon', coordinates } })) } }, 1e6);
+if (world) { // coarser outlines
+  const { presimplify, simplify } = need('topojson-simplify'); out = simplify(presimplify(out), .004);
+  out = need('topojson-client').quantize(out, 2e4);
+}
+writeFileSync(file, JSON.stringify(out)); console.log(land.size, 'territories,', fresh.length, 'points checked');

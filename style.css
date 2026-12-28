@@ -7,10 +7,10 @@
 /* Pale tints carry who holds the land; full-strength color is kept for forces and moves. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14181b);--ink:light-dark(#15191c,#eef1f2);--dim:light-dark(#5a6469,#a3aeb3);--line:light-dark(#d9dee0,#333b40);
 --sea:light-dark(#d3e3ea,#0d161c);--water:light-dark(#8fb5c8,#2f4d5f);--wtext:light-dark(#24506a,#a9cbdc);
---G:light-dark(#c3c6cb,#434950);--A:light-dark(#d9d0a9,#4a4632);--B:light-dark(#b9d0ea,#27405f);--S:light-dark(#f3cdbf,#562f28);--V:light-dark(#ddd2e8,#40364d);--N:light-dark(#f8f6f0,#222a2f);
---uG:light-dark(#1d2126,#e3e7ea);--uA:light-dark(#54470e,#dccd8a);--uB:light-dark(#164a86,#93c1f8);--uS:light-dark(#9c1c12,#ff9d8b);--mid:light-dark(#454d52,#c2cace)}
+--G:light-dark(#c3c6cb,#434950);--A:light-dark(#d9d0a9,#4a4632);--B:light-dark(#b9d0ea,#27405f);--S:light-dark(#f3cdbf,#562f28);--V:light-dark(#ddd2e8,#40364d);--N:light-dark(#f8f6f0,#222a2f);--U:light-dark(#bfe0cf,#22473a);--J:light-dark(#f5d58c,#5e4212);
+--uG:light-dark(#1d2126,#e3e7ea);--uA:light-dark(#54470e,#dccd8a);--uB:light-dark(#164a86,#93c1f8);--uS:light-dark(#9c1c12,#ff9d8b);--uU:light-dark(#0f5c43,#7fdcb8);--uJ:light-dark(#8a4600,#ffc05e);--mid:light-dark(#454d52,#c2cace)}
 /* Browsers without light-dark(): same values as above. */
-@supports not (color:light-dark(#fff,#000)){:root{--bg:#fff;--ink:#15191c;--dim:#5a6469;--line:#d9dee0;--sea:#d3e3ea;--water:#8fb5c8;--wtext:#24506a;--G:#c3c6cb;--A:#d9d0a9;--B:#b9d0ea;--S:#f3cdbf;--V:#ddd2e8;--N:#f8f6f0;--uG:#1d2126;--uA:#54470e;--uB:#164a86;--uS:#9c1c12;--mid:#454d52}@media(prefers-color-scheme:dark){:root{--bg:#14181b;--ink:#eef1f2;--dim:#a3aeb3;--line:#333b40;--sea:#0d161c;--water:#2f4d5f;--wtext:#a9cbdc;--G:#434950;--A:#4a4632;--B:#27405f;--S:#562f28;--V:#40364d;--N:#222a2f;--uG:#e3e7ea;--uA:#dccd8a;--uB:#93c1f8;--uS:#ff9d8b;--mid:#c2cace}}}
+@supports not (color:light-dark(#fff,#000)){:root{--bg:#fff;--ink:#15191c;--dim:#5a6469;--line:#d9dee0;--sea:#d3e3ea;--water:#8fb5c8;--wtext:#24506a;--G:#c3c6cb;--A:#d9d0a9;--B:#b9d0ea;--S:#f3cdbf;--V:#ddd2e8;--N:#f8f6f0;--U:#bfe0cf;--J:#f5d58c;--uU:#0f5c43;--uJ:#8a4600;--uG:#1d2126;--uA:#54470e;--uB:#164a86;--uS:#9c1c12;--mid:#454d52}@media(prefers-color-scheme:dark){:root{--bg:#14181b;--ink:#eef1f2;--dim:#a3aeb3;--line:#333b40;--sea:#0d161c;--water:#2f4d5f;--wtext:#a9cbdc;--G:#434950;--A:#4a4632;--B:#27405f;--S:#562f28;--V:#40364d;--N:#222a2f;--U:#22473a;--J:#5e4212;--uU:#7fdcb8;--uJ:#ffc05e;--uG:#e3e7ea;--uA:#dccd8a;--uB:#93c1f8;--uS:#ff9d8b;--mid:#c2cace}}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -31,6 +31,7 @@ input:not([type]){display:block;width:100%;height:44px;font:500 1.125rem Barlow,
 button{height:44px;padding:0 16px;font:600 1rem Barlow,sans-serif;border:1px solid var(--dim);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
 #where button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #map path.t{transition:fill .4s}#map text.who{font-size:15px;fill:var(--bg);stroke:none;text-anchor:middle}button[aria-disabled=true]{opacity:.3;cursor:default}article h1:focus{outline:none}:focus-visible{outline:3px solid #2374d8;outline-offset:2px}
+.pick{margin-bottom:12px}#chapter{display:block;width:100%;height:44px;font:500 1rem Barlow,sans-serif;padding:0 8px;border:1px solid var(--dim);border-radius:4px;background:var(--bg);color:var(--ink)}
 nav{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:12px;align-items:center}nav button{padding:0}nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.5;vertical-align:middle}
 #slide{width:100%;height:44px;accent-color:var(--ink);margin:0}
 #msg{margin:8px 0 0;font-size:0.9375rem;color:var(--dim)}#msg:empty{display:none}
@@ -49,7 +50,7 @@ details{border-top:1px solid var(--line);margin-top:18px}summary{padding:11px 0;
 #tip{position:absolute;background:var(--ink);color:var(--bg);padding:6px 10px;font-size:0.9375rem;line-height:1.3;max-width:230px;pointer-events:none;border-radius:3px}
 #map path.b{fill:none;stroke:var(--mid);stroke-width:1.3;stroke-opacity:.75}#map path.i{fill:none;stroke:var(--mid);stroke-width:.7;stroke-opacity:.3}#map path.r{fill:none;stroke:var(--water)}#map path.l{fill:var(--sea);stroke:var(--water);stroke-width:.6}
 #map path.coast{fill:none;stroke:var(--water);stroke-width:1}
-#map path.soft{fill:none;stroke:var(--uG);stroke-width:13;stroke-opacity:.18}#map path.front{fill:none;stroke:var(--uG);stroke-width:2.6;stroke-linejoin:round}
+#map path.soft{fill:none;stroke:var(--uG);stroke-width:13;stroke-opacity:.18}#map path.front{fill:none;stroke:var(--uG);stroke-width:2.6;stroke-linejoin:round}#map path.soft.A{stroke:var(--uA)}#map path.front.A{stroke:var(--uA)}#map path.pocket{fill:none;stroke:var(--uG);stroke-width:1.6}
 #map text{font:600 16px "Barlow Condensed",sans-serif;fill:var(--ink);stroke:var(--bg);stroke-opacity:.85;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
 #map text.m{font-size:20px}#map text.c{font:500 13px Barlow,sans-serif;fill:var(--mid)}
 #map text.land{font:500 13px Barlow,sans-serif;fill:var(--mid);letter-spacing:.14em;text-anchor:middle;stroke:none}

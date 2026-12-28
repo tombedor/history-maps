@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Third Reich reading map</title>
-<meta name="claude:search" content="Reading companion map for chapter 23 of The Rise and Fall of the Third Reich, covering Barbarossa and the Balkans. Enter a page number or audiobook time to see where events happen and roughly where armies stand on a pale 1940-41 map of Europe, with a timeline and locator map. An interactive historical atlas or book map.">
+<meta name="claude:search" content="Reading companion map for chapters 23 to 25 of The Rise and Fall of the Third Reich: Barbarossa, the battle for Moscow, and Pearl Harbor. Enter a page number or audiobook time to see where events happen and roughly where armies stand on a pale period map, with a timeline and locator map. An interactive historical atlas or book map.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css"></head><body>
 <main>
@@ -11,8 +11,9 @@
 <svg id="inset" aria-hidden="true"></svg><div id="corner"><p id="approx"></p><div id="scale"><i></i><span></span></div></div>
 <div id="tip" hidden></div></section>
 <div id="bar"><button id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z"/></svg><span>Play</span></button><select id="who" aria-label="What to play"></select><button id="speed" aria-label="Speed">1×</button>
-<svg id="when" role="img" aria-label="Date on a timeline from June 1940 to July 1941"></svg></div>
+<svg id="when" role="img" aria-label="Date on a timeline"></svg></div>
 <section id="panel">
+<label class="pick" for="chapter">Chapter<select id="chapter"></select></label>
 <nav><button id="prev" aria-label="Previous passage"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><input id="slide" type="range" step="0.05" aria-label="Position in chapter"><span id="stop"></span><button id="next" aria-label="Next passage"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></nav>
 <article id="scene" aria-live="polite"></article>
 <div id="leave"><button id="read"></button><button id="back"></button></div>
@@ -26,12 +27,12 @@
 <label class="chk" for="forces"><input id="forces" type="checkbox" checked> Show armies (approximate)</label>
 <div id="units"></div>
 <details><summary>Match your edition or recording</summary>
-<p>Page numbers follow an edition where this chapter starts on page 713 and its text ends on 765. Enter where it starts and ends in yours.</p>
+<p id="edition"></p>
 <div class="row"><label for="p0">First page<input id="p0" inputmode="numeric"></label><label for="p1">Last page<input id="p1" inputmode="numeric"></label></div>
 <label for="len">Chapter length in your recording<input id="len" placeholder="h:mm:ss"></label>
 <p id="msg2" role="status"></p>
 <p>Time is converted by word count, so expect to land within a page or two. Without a length, the site assumes 155 words a minute.</p></details>
 <details><summary>How accurate is this?</summary><p>Playing the armies draws straight or slightly bent moves between dated positions. Real routes and speeds differed. People are shown only where the chapter places them, or where a note says so; the lines join the places and are not their routes.</p><p>Events and page positions come from reading the chapter. Army positions and the July 1941 front were checked against published references, not a printed atlas. Treat them as the right town or district, not an exact spot.</p><p>Borders are today’s, corrected for the largest 1939–41 differences: the Vichy zone, Soviet-held eastern Poland, Petsamo, Memel, Istria and a few others. Smaller changes, such as Hungary’s gains and the Italian zones of Yugoslavia and Greece, are simplified.</p><p>Notes under a passage mark where later sources differ from Shirer. Land and water: Natural Earth.</p></details>
-<p class="src">Shirer, <i>The Rise and Fall of the Third Reich</i>, chapter 23, “Barbarossa: The Turn of Russia”</p>
+<p class="src">Shirer, <i>The Rise and Fall of the Third Reich</i>, chapters 23 to 25</p>
 </section></main>
 <script src="vendor/d3.min.js"></script><script src="vendor/topojson-client.min.js"></script><script src="app.js"></script></body></html>

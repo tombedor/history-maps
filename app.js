@@ -1,17 +1,24 @@
 {
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const SIDES = { G: 'Germany and occupied', A: 'Italy, Axis-aligned', S: 'Soviet Union', B: 'Britain and allies', V: 'Vichy French', N: 'Neutral' };
+const SIDES = { G: 'Germany and occupied', A: 'Italy, Axis-aligned', S: 'Soviet Union', B: 'Britain and allies', U: 'United States, at war from December 1941', J: 'Japan and occupied', V: 'Vichy French', N: 'Neutral' };
+const CHAPTERS = [23, 24, 25];
 const CITIES = ['berlin', 'moscow', 'london', 'rome', 'paris', 'warsaw', 'kiev', 'leningrad', 'bucharest', 'athens', 'belgrade', 'budapest', 'vienna', 'helsinki', 'riga', 'minsk', 'sofia'];
 const FOLD = '1941-05-22'; // from this date armies can fold into their army group
 const asOf = (track, d) => track.reduce((hit, t) => t[0] <= d ? t : hit, null);
 const day = d => new Date(d + 'T12:00'), nice = d => day(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const secs = t => { const m = t.trim().match(/^(?:(\d+):)?(\d{1,3}):(\d\d)$/); return m && +m[3] < 60 && (!m[1] || +m[2] < 60) ? (m[1] || 0) * 3600 + m[2] * 60 + +m[3] : null; };
-const load = () => { try { return JSON.parse(localStorage.getItem('hm-ch23')) || {}; } catch { return {}; } };
-const save = () => { try { localStorage.setItem('hm-ch23', JSON.stringify({ pos, set })); } catch {} };
-let ch, tours, tour = null, topo, status, forces, names, water, pos, set, view = d3.zoomIdentity, W = 0, H = 0, shown = -1;
+// Saved: the position, and each chapter's page range and length. Earlier versions kept chapter 23 alone.
+const stored = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const save = () => { try { localStorage.setItem('hm', JSON.stringify({ pos, sets })); } catch {} };
+let books, ch, tours, tour = null, topo, status, forces, names, water, pos, set, sets = {}, view = d3.zoomIdentity, W = 0, H = 0, shown = -1;
 const svg = d3.select('#map'), land = svg.append('g'), over = svg.append('g').attr('id', 'over');
-const proj = d3.geoConicConformal().parallels([35, 60]).rotate([-20, 0]).center([0, 50]).scale(900).translate([0, 0]);
-const path = d3.geoPath(proj), calm = matchMedia('(prefers-reduced-motion: reduce)');
+// Three maps. box is the locator's extent (centre x, y, width, height); min the smallest area a view may frame.
+const MAPS = {
+  europe: { proj: d3.geoConicConformal().parallels([35, 60]).rotate([-20, 0]).center([0, 50]).scale(900).translate([0, 0]), box: [0, 95, 1150, 1010], min: [190, 150], cities: CITIES },
+  atlantic: { proj: d3.geoAzimuthalEqualArea().rotate([38, -38]).scale(520).translate([0, 0]).clipAngle(88), box: [0, 0, 1080, 960], min: [230, 180], cities: ['washington', 'newyork', 'london', 'berlin', 'paris', 'rome', 'moscow', 'reykjavik', 'dakar'] },
+  world: { proj: d3.geoNaturalEarth1().rotate([-150, 0]).scale(260).translate([0, 0]).precision(.3), box: [0, -10, 1430, 760], min: [130, 105], cities: ['washington', 'berlin', 'moscow', 'london', 'tokyo', 'singapore', 'manila', 'vladivostok', 'pearl'] } };
+let map = 'europe', proj = MAPS.europe.proj, path = d3.geoPath(proj);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const zoom = d3.zoom().scaleExtent([.25, 14]).on('zoom', e => { view = e.transform; land.attr('transform', view); $('tip').hidden = true; if (tour) { if (e.sourceEvent) tour.free = true; if (!tour.on) paint(); return; } if (!$('mapbox').classList.contains('fly')) overlay(); });
 
 // Position is stored in the reference pagination; these convert to the reader's edition and recording.
@@ -46,65 +53,107 @@ function arrow(p, q, kind, bend = 1) {
 // Moving within a scene keeps the reader's zoom; only a new scene reframes the map.
 function go(p, how = 'fly') {
   if (tour) leave();
-  pos = Math.min(ch.last + .99, Math.max(ch.first, p)); $('msg').textContent = $('msg2').textContent = ''; $('tip').hidden = true; $('time').value = ''; save(); link();
+  p = Math.min(books.at(-1).last + .99, Math.max(books[0].first, p));
+  const b = books.find(b => p < b.last + 1) || books.at(-1); if (b !== ch) { open(b); how = 'jump'; } p = Math.max(b.first, p);
+  const to = scene(p).map || 'europe'; if (!MAPS[to].topo) { const n = go.n = (go.n || 0) + 1; return fetchWorld().then(ok => ok && n === go.n && go(p, how)); } go.n = 0;
+  if (to !== map) { turn(to); shown = -1; how = 'jump'; }
+  pos = p; $('msg').textContent = $('msg2').textContent = ''; $('tip').hidden = true; $('time').value = ''; save(); link();
   const fresh = index() !== shown; draw(); if (fresh) fit(how === 'jump'); else overlay();
 }
 const link = () => { try { history.replaceState(null, '', '#p' + +pos.toFixed(2)); } catch {} };
-const linked = () => { const m = location.hash.match(/^#p(\d+(?:\.\d+)?)$/); return m && +m[1] >= ch.first && +m[1] < ch.last + 1 ? +m[1] : null; };
-const step = n => { const s = ch.scenes[index() + n]; if (s) go(s.p); };
+const linked = () => { const m = location.hash.match(/^#p(\d+(?:\.\d+)?)$/); return m && books.some(b => +m[1] >= b.first && +m[1] < b.last + 1) ? +m[1] : null; };
+const step = n => { const s = beside(n); if (s) go(s.p); };
+const beside = n => ch.scenes[index() + n] || (n > 0 ? books[books.indexOf(ch) + 1]?.scenes[0] : books[books.indexOf(ch) - 1]?.scenes.at(-1));
+const scene = p => { const b = books.find(b => p < b.last + 1) || books.at(-1); return b.scenes[Math.max(0, d3.bisector(s => s.p).right(b.scenes, p + 1e-6) - 1)]; };
+// Until a chapter's own pages are entered, guess them from the nearest chapter that has some.
+function range(b) {
+  if (sets[b.chapter]) return sets[b.chapter];
+  const near = d3.sort(books.filter(q => sets[q.chapter] && (sets[q.chapter].p0 !== q.first || sets[q.chapter].p1 !== q.last)), q => Math.abs(q.chapter - b.chapter))[0];
+  if (!near) return { p0: b.first, p1: b.last, len: '' };
+  const n = sets[near.chapter], k = (n.p1 - n.p0) / (near.last - near.first), p0 = Math.round(n.p0 + (b.first - near.first) * k);
+  return { p0, p1: Math.max(p0 + 1, Math.round(n.p0 + (b.last - near.first) * k)), len: '', guess: near.chapter };
+}
+function open(b) {
+  ch = b; tours = b.tours; set = range(b); shown = -1; $('chapter').value = b.chapter; months_ = b.range;
+  $('who').innerHTML = tours.map(q => `<option value="${q.id}">${esc(q.n)}</option>`).join('');
+  $('p0').value = set.p0; $('p1').value = set.p1; $('len').value = set.len; $('slide').min = ch.first; $('slide').max = ch.last + .95;
+  $('edition').textContent = `Page numbers follow an edition where this chapter starts on page ${b.first} and its text ends on ${b.last}. Enter where it starts and ends in yours.` + (set.guess ? ` The pages below are estimated from what you entered for chapter ${set.guess}.` : '');
+  $('when').setAttribute('aria-label', `Date on a timeline from ${nice(b.range[0])} to ${nice(b.range[1])}`);
+}
 const side = (id, d) => asOf(status[id] || [], d)?.[1] || 'N';
 function draw() {
   const i = index(), s = ch.scenes[i];
   $('page').value = toUser(pos); $('slide').value = pos; $('slide').setAttribute('aria-valuetext', `Page ${toUser(pos)}, ${s.t}`);
   const text = `From page ${toUser(s.p)}, ${nice(s.d)}`; $('date').textContent = nice(s.d);
-  $('prev').setAttribute('aria-disabled', i === 0); $('next').setAttribute('aria-disabled', i === ch.scenes.length - 1);
+  $('prev').setAttribute('aria-disabled', !beside(-1)); $('next').setAttribute('aria-disabled', !beside(1));
   if (shown !== i || $('scene').dataset.text !== text) $('scene').innerHTML = `<h1 tabindex="-1">${esc(s.t)}</h1><p class="d">${text}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`;
   $('scene').dataset.text = text; shown = i;
-  const does = { t: 'travel or message', g: 'planned move', a: 'planned move' }, name = k => ch.places[k].n;
+  const does = { t: 'travel or message', g: 'planned move', a: 'planned move', j: 'planned move' }, name = k => ch.places[k].n;
   $('map').setAttribute('aria-label', `Map, ${nice(s.d)}: ${s.t}. Places: ${s.at.map(name).join(', ')}.` + (s.go.length ? ` Moves: ${s.go.map(([a, b, k]) => `${name(a)} to ${name(b)} (${does[k] || 'military move'})`).join('; ')}.` : ''));
   const here = ch.scenes.filter(x => x !== s && toUser(x.p) === toUser(pos)); $('more').hidden = !here.length;
   $('list').innerHTML = here.map(x => `<li><button data-p="${x.p}">${esc(x.t)}</button></li>`).join('');
   territory(s.d); when(s);
 }
-// Who holds what on a date: fills, borders and the front.
+// Who holds what on a date: fills, borders and the fronts.
 function territory(d) {
-  const own = topo.objects.countries.geometries.map(g => side(g.id, d)).join('');
-  if (draw.own !== own) { // rebuilding borders is slow, so only when a territory changes hands
-    draw.own = own;
-    land.selectAll('path.t').attr('fill', c => `var(--${side(c.id, d)})`);
-    const geo = topo.objects.countries, kin = (a, b) => side(a.id, d) === side(b.id, d);
-    land.select('.b').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && !kin(a, b))));
-    land.select('.i').attr('d', path(topojson.mesh(topo, geo, (a, b) => a !== b && kin(a, b))));
+  const M = MAPS[map], own = M.topo.objects.countries.geometries.map(g => side(g.id, d)).join('');
+  if (M.own !== own) { // rebuilding borders is slow, so only when a territory changes hands
+    M.own = own;
+    M.g.selectAll('path.t').attr('fill', c => `var(--${side(c.id, d)})`);
+    const geo = M.topo.objects.countries, kin = (a, b) => side(a.id, d) === side(b.id, d);
+    M.g.select('.b').attr('d', path(topojson.mesh(M.topo, geo, (a, b) => a !== b && !kin(a, b))));
+    M.g.select('.i').attr('d', path(topojson.mesh(M.topo, geo, (a, b) => a !== b && kin(a, b))));
   }
-  const f = forces.fronts.find(f => f.from <= d), curve = l => d3.line().curve(d3.curveCatmullRom)(l.map(proj));
-  land.select('.taken').attr('d', f ? curve(f.line) + 'L' + f.back.map(proj).join('L') + 'Z' : null).attr('fill', f ? `var(--${f.side})` : null);
-  land.selectAll('.soft,.front').attr('d', f ? curve(f.line) : null);
+  if (M.front === d) return; M.front = d;
+  const curve = l => d3.line().curve(d3.curveCatmullRom)(l.map(c => proj(c))), on = forces.fronts.map(f => ({ ...f, line: lineAt(f, d) })).filter(f => f.line);
+  const areas = forces.areas.filter(a => a.from <= d && !(a.to <= d)).map(a => ({ ...a, d: d3.line().curve(d3.curveCatmullRomClosed)(a.poly.map(c => proj(c))) }));
+  M.g.select('.taken').html(on.map(f => `<path d="${curve(f.line)}L${f.back.map(c => proj(c)).join('L')}Z" fill="var(--${f.side})"/>`).join('') + areas.map(a => `<path d="${a.d}" fill="var(--${a.side})"/>`).join(''));
+  M.g.select('.fronts').html(['soft', 'front'].map(c => on.map(f => `<path class="${c} ${f.side}" vector-effect="non-scaling-stroke" d="${curve(f.line)}"/>`).join('') + (c === 'front' ? areas.map(a => `<path class="pocket" vector-effect="non-scaling-stroke" d="${a.d}"/>`).join('') : '')).join(''));
 }
-const months_ = ['1940-06-01', '1941-07-15'], along = w => d3.scaleTime(months_.map(day), [18, w - 18]);
+// A front on a date. Between dated lines it slides, stretch by stretch: letters in the data mark the same stretch on both.
+function lineAt(f, d) {
+  let i = f.at.length - 1; while (i >= 0 && f.at[i][0] > d) i--; if (i < 0) return null;
+  const [a, b] = [f.at[i], f.at[i + 1]]; if (!b || a[0] === d) return a[1];
+  const t = (day(d) - day(a[0])) / (day(b[0]) - day(a[0])), [p, q] = [a, b].map(x => x.even ||= evenly(x[1])); return p.map((c, j) => [c[0] + (q[j][0] - c[0]) * t, c[1] + (q[j][1] - c[1]) * t]);
+}
+function evenly(line) {
+  const out = [], marks = line.map((c, i) => c[2] ? i : -1).filter(i => i >= 0);
+  for (let m = 1; m < marks.length; m++) { const part = line.slice(marks[m - 1], marks[m] + 1).map(c => [c[0], c[1]]); for (let i = 0; i < 10; i++) out.push(glide(part, i / 10)); }
+  return [...out, line[line.length - 1].slice(0, 2)];
+}
+let months_ = ['1940-06-01', '1941-07-15'];
+const along = w => d3.scaleTime(months_.map(day), [18, w - 18]);
+// Month names that fit, always keeping January.
+function ticks(w) {
+  const x = along(w), all = d3.timeMonth.range(d3.timeMonth.ceil(new Date(months_[0] + 'T00:00')), day(months_[1])), keep = [], room = m => m.getMonth() === 0 || +m === +all[0] ? 74 : 34;
+  for (const m of [...all.filter((m, i) => i === 0 || m.getMonth() === 0), ...all]) if (x(m) < w - 20 && !keep.includes(m) && keep.every(k => Math.abs(x(k) - x(m)) > (room(k) + room(m)) / 2 + (x(m) < 40 || x(k) < 40 ? 16 : 0))) keep.push(m);
+  return d3.sort(keep);
+}
 function when(s) {
   const el = $('when'), w = el.clientWidth, h = el.clientHeight, x = along(w), y = h - 14, narrow = w < 720;
-  const months = d3.timeMonth.every(1).range(new Date(1940, 5, 1), day('1941-07-15')).filter((m, i) => !narrow || i % 3 === 0 || m.getMonth() === 0).filter(m => !narrow || m.getMonth() !== 11 && (w > 380 || m.getMonth() !== 2)), X = Math.max(18, x(day(s.d)));
+  const months = ticks(w), X = Math.max(18, x(day(s.d)));
   el.innerHTML = `<line x1="18" x2="${w - 18}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>` +
-    months.map(m => `<text x="${Math.max(18, x(m))}" ${x(m) < 40 ? 'style="text-anchor:start"' : ''} y="${h < 50 ? 15 : 19}" ${m.getMonth() === 0 ? 'style="fill:var(--ink);font-weight:600"' : ''}>${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || +m === +months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
+    months.map(m => `<text x="${Math.max(18, x(m))}" ${x(m) < 40 ? 'style="text-anchor:start"' : ''} y="${h < 50 ? 15 : 19}" ${m.getMonth() === 0 ? 'style="fill:var(--ink);font-weight:600"' : ''}>${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || m === months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
     (tour ? tour.stops : ch.scenes).map(q => `<line x1="${Math.max(18, x(day(q.d)))}" x2="${Math.max(18, x(day(q.d)))}" y1="${y - 5}" y2="${y + 5}" stroke="var(--dim)" stroke-width="1.5" opacity=".6"/>`).join('') +
-    (day(s.d) < day('1940-06-01') ? `<path d="M10 ${y}l10-7v14z" fill="var(--uS)"/>` : `<circle id="now" cx="${X}" cy="${y}" r="7" fill="var(--uS)" stroke="var(--bg)" stroke-width="2"/>`);
+    (day(s.d) < day(months_[0]) ? `<path d="M10 ${y}l10-7v14z" fill="var(--uS)"/>` : `<circle id="now" cx="${X}" cy="${y}" r="7" fill="var(--uS)" stroke="var(--bg)" stroke-width="2"/>`);
 }
 // A folded group sits on its most central German army, so it never lands in empty country or on an ally.
 const middle = us => { const ps = us.map(u => proj(u.c)), [x, y] = [0, 1].map(i => d3.mean(ps, p => p[i])); return us[d3.minIndex(ps, p => Math.hypot(p[0] - x, p[1] - y))].c; };
+const mine = () => forces.units.filter(u => !!u.m === (map !== 'europe')); // which units this map shows
 function live(d, k) {
-  const on = forces.units.filter(u => !(u.end && u.end <= d)).map(u => ({ ...u, at: asOf(u.t, d), ...(u.was && d < u.was.until && u.was) })).filter(u => u.at).map(u => ({ ...u, c: [u.at[1], u.at[2]] }));
+  const on = mine().filter(u => !(u.end && u.end <= d)).map(u => ({ ...u, at: asOf(u.t, d), ...(u.was && d < u.was.until && u.was) })).filter(u => u.at).map(u => ({ ...u, c: [u.at[1], u.at[2]] }));
   if (d < FOLD) return on;
   const out = on.filter(u => !u.g);
   for (const [g, us] of d3.group(on.filter(u => u.g), u => u.g)) {
     const ps = us.map(u => proj(u.c)), size = Math.max(...[0, 1].map(i => d3.max(ps, p => p[i]) - d3.min(ps, p => p[i]))) * k;
-    if (size < us.length * 27) out.push({ n: `${g}: ${us.map(u => u.l).join(', ')}`, l: g, k: 'grp', s: 'G', ls: g.replace('Army Group', 'AG'), c: middle(us.filter(u => u.s === 'G')) }); else out.push(...us);
+    if (size < us.length * 27) out.push({ n: `${g}: ${us.map(u => u.l).join(', ')}`, l: g, k: 'grp', s: 'G', ls: g.replace('Army Group', 'AG'), g, c: middle(us.filter(u => u.s === 'G')) }); else out.push(...us);
   }
   return out;
 }
-const at = c => view.apply(proj(c));
+const at = c => view.apply(proj(c) || [-9999, -9999]);
 function frame(keys) {
   const slim = W < 560, pts = keys.map(k => proj(ch.places[k].c));
-  const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), w = Math.max(x1 - x0, 190), h = Math.max(y1 - y0, 150);
+  const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]), [mw, mh] = MAPS[map].min, w = Math.max(x1 - x0, mw), h = Math.max(y1 - y0, mh);
   const k = Math.min((W - (slim ? 90 : 220)) / w, (H - (slim ? 135 : 160)) / h, 7);
   return d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 + (slim ? -2 : 8) - k * (y0 + y1) / 2).scale(k);
 }
@@ -117,6 +166,9 @@ function fit(jump) {
 }
 const ruler = document.createElement('canvas').getContext('2d'), FONT = { m: '600 20px "Barlow Condensed"', p: '600 16px "Barlow Condensed"', u: '600 15px "Barlow Condensed"', c: '500 13px Barlow', land: '500 13px Barlow', sea: 'italic 500 14px Barlow', river: 'italic 500 13px Barlow' };
 const wide = (t, f) => { ruler.font = FONT[f]; return ruler.measureText(t).width + (f === 'land' ? t.length * 1.9 : f === 'sea' ? t.length : 0); };
+const kindOf = k => map === 'europe' ? k : 'world' + k[0].toUpperCase() + k.slice(1);
+// Map units per degree of longitude, to judge whether a name fits its country.
+const degree = c => { const [a, b] = map === 'europe' ? [[20, 50], [21, 50]] : [[c[0] - .5, c[1]], [c[0] + .5, c[1]]], [p, q] = [proj(a), proj(b)]; return p && q ? Math.hypot(q[0] - p[0], q[1] - p[1]) : 0; };
 function overlay() {
   if (!ch || !W) return; if (tour) return paint();
   const s = ch.scenes[index()], slim = W < 560, boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - (slim ? 150 : 312), H - (slim ? 54 : 66), W, H]], path_ = [], seen = [];
@@ -142,7 +194,7 @@ function overlay() {
         boxes.push(b); lines += `<path d="M${c}L${x} ${y}" stroke="var(--ink)" stroke-width="1"/>`; text += `<text x="${left ? x - 2 : x + 2}" y="${y + 5}" text-anchor="${left ? 'end' : 'start'}">${esc(q.n)}</text>`; return;
       } }
   };
-  const f = forces.fronts.find(f => f.from <= s.d), held = f && [...f.line, ...f.back].map(at), over_ = (u, x, y) => held && 'GAS'.includes(u.s) && d3.polygonContains(held, at(u.c)) !== d3.polygonContains(held, [x, y]);
+  const main = map === 'europe' && lineAt(forces.fronts[0], s.d), held = main && [...main, ...forces.fronts[0].back].map(at), over_ = (u, x, y) => held && 'GAS'.includes(u.s) && d3.polygonContains(held, at(u.c)) !== d3.polygonContains(held, [x, y]);
   // When nothing military moves in the scene, armies step back so the places lead.
   const quiet = !s.go.some(g => g[2] !== 't'), near = u => d3.min(s.at, k => { const [x, y] = at(ch.places[k].c), p = at(u.c); return Math.hypot(x - p[0], y - p[1]); });
   const isLead = u => !!s.lead?.some(l => l === u.l || l === u.g), army = u => {
@@ -164,10 +216,9 @@ function overlay() {
   // Order of claim on space: main place, the armies the passage is about, other places, other armies.
   place(0); units.filter(isLead).forEach(army); s.at.forEach((k, i) => i && place(i)); units.filter(u => !isLead(u)).forEach(army);
   $('approx').textContent = !$('forces').checked || !(seen.length + hidden) ? '' : (slim ? 'Approximate' : 'Army positions approximate') + (hidden && !slim ? `; ${hidden} more if you zoom in` : '');
-  const far = proj([21, 50])[0] - proj([20, 50])[0];
-  for (const k of CITIES) if (!s.at.includes(k)) { const p = at(ch.places[k].c); if (inView(p) && !hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]) && label(ch.places[k].n, p, 'c', 6, 'c', [1])) { boxes.push([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]); dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="var(--mid)"/>` + dots; } }
-  for (const kind of ['land', 'sea', 'river']) for (const n of names[kind]) if (!(n.from > s.d) && !(n.to <= s.d)) {
-    const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * far * view.k * 1.05 : view.k < 2.2) continue;
+  for (const k of MAPS[map].cities) if (!s.at.includes(k)) { const p = at(ch.places[k].c); if (inView(p) && !hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]) && label(ch.places[k].n, p, 'c', 6, 'c', [1])) { boxes.push([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3]); dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" fill="var(--mid)"/>` + dots; } }
+  for (const kind of ['land', 'sea', 'river']) for (const n of names[kindOf(kind)]) if (!(n.from > s.d) && !(n.to <= s.d)) {
+    const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * degree(n.c) * view.k * 1.05 : view.k < 2.2) continue;
     for (const dy of n.w > 6 ? [0, 22, -22] : [0]) { const b = [p[0] - w / 2 - 3, p[1] + dy - 8, p[0] + w / 2 + 3, p[1] + dy + 7]; if (hits(b) || onPath(b)) continue; boxes.push(b); back += `<text class="${kind}" x="${p[0]}" y="${p[1] + dy + 4}">${esc(n.n)}</text>`; break; }
   }
   $('over').dataset.arrows = path_.n || 0;
@@ -176,17 +227,16 @@ function overlay() {
   ruled();
 }
 function ruled() {
-  const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000].filter(v => v <= km).pop() || 25;
+  const [a, b] = [[W - 160, H - 20], [W - 60, H - 20]].map(p => proj.invert(view.invert(p))), km = d3.geoDistance(a, b) * 6371, step = [25, 50, 100, 200, 250, 500, 1000, 2000, 4000].filter(v => v <= km).pop() || 25;
   $('scale').firstChild.style.width = step / km * 100 + 'px'; $('scale').lastChild.textContent = `${step} km / ${Math.round(step * .621)} mi`;
 }
-let insetPath;
 function inset(s) {
-  const el = $('inset'), show = view.k > (W < 560 ? 1.1 : 1.7); el.style.display = show ? '' : 'none'; if (!show) return false;
-  const w = el.clientWidth, h = el.clientHeight, k = Math.min(w / 1150, h / 1010), t = [w / 2, h / 2 - 95 * k];
-  insetPath ||= path(topojson.merge(topo, topo.objects.countries.geometries));
+  const el = $('inset'), show = view.k > (map === 'europe' ? W < 560 ? 1.1 : 1.7 : W < 560 ? .8 : 1.4); el.style.display = show ? '' : 'none'; if (!show) return false;
+  const w = el.clientWidth, h = el.clientHeight, M = MAPS[map], [bx, by, bw, bh] = M.box, k = Math.min(w / bw, h / bh), t = [w / 2 - bx * k, h / 2 - by * k];
+  M.inset ||= path(topojson.merge(M.topo, M.topo.objects.countries.geometries));
   const under = s.at.some(q => { const [x, y] = at(ch.places[q].c); return x < w + 24 && y > H - h - 24 && y < H; }); el.classList.toggle('alt', under);
   const [x0, y0] = view.invert([0, 0]), [x1, y1] = view.invert([W, H]);
-  if (!el.firstChild) el.innerHTML = `<g><path d="${insetPath}"/></g><rect/>`;
+  if (el.dataset.map !== map) { el.dataset.map = map; el.innerHTML = `<g><path d="${M.inset}"/></g><rect/>`; }
   el.firstChild.setAttribute('transform', `translate(${t}) scale(${k})`); for (const [n, v] of Object.entries({ x: t[0] + x0 * k, y: t[1] + y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k })) el.lastChild.setAttribute(n, v);
   return under ? [W - w - 24, H - h - 80, W, H - 30] : [0, H - h - 20, w + 20, H];
 }
@@ -196,28 +246,30 @@ function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width ||
 const DAY = 864e5, iso = t => d3.timeFormat('%Y-%m-%d')(new Date(t)), hop = () => calm.matches ? 0 : tour.i || tour.id !== 'armies' ? 1.8 : 0;
 const lasts = s => hop() + Math.max(s.secs || 0, s.s.split(' ').length * .28 + 1.5);
 function start(id, on = true) {
+  if (!MAPS.world.topo && tours.find(q => q.id === id).stops.some(s => s.map)) return fetchWorld().then(ok => ok && start(id, on));
   svg.interrupt(); $('mapbox').classList.remove('fly'); $('tip').hidden = true;
   tour = { ...tours.find(q => q.id === id), i: 0, e: 0, on, x2: tour?.x2 || $('speed').textContent === '2×' }; document.querySelector('main').classList.add('touring');
   $('back').textContent = `Back to page ${toUser(pos)}`; seek(0);
 }
-function leave() { tour = null; document.querySelector('main').classList.remove('touring'); buttons(); shown = -1; }
+function leave() { tour = null; months_ = ch.range; document.querySelector('main').classList.remove('touring'); buttons(); shown = -1; }
 function buttons() { const on = tour?.on; $('play').lastChild.textContent = on ? 'Pause' : tour && tour.i === tour.stops.length - 1 && tour.e >= lasts(tour.stops[tour.i]) ? 'Replay' : 'Play'; $('play').querySelector('path').setAttribute('d', on ? 'M3 2h5v16H3zM12 2h5v16h-5z' : 'M5 2.5v15l12-7.5z'); }
 function seek(i) {
   const s = tour.stops[i]; if (!s) return;
   tour.i = i; tour.e = tour.on ? 0 : lasts(s); tour.free = false;
+  const cut = (s.map || 'europe') !== map; if (cut) turn(s.map || 'europe');
   $('scene').innerHTML = `<h1 tabindex="-1">${esc(s.t)}</h1><p class="d">Page ${toUser(s.p)}, ${s.d0 && s.d0 !== s.d ? `${nice(s.d0)} to ${nice(s.d)}` : nice(s.d)}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`; $('scene').dataset.text = ''; $('panel').scrollTop = 0;
   $('stop').textContent = `${i + 1} of ${tour.stops.length}`; $('read').textContent = `Go to page ${toUser(s.p)}`;
   $('map').setAttribute('aria-label', `Map, ${nice(s.d)}: ${tour.n}. ${s.t}. Places: ${s.at.map(k => ch.places[k].n).join(', ')}.`);
   $('prev').setAttribute('aria-disabled', i === 0); $('next').setAttribute('aria-disabled', i === tour.stops.length - 1);
-  when(s); aim(!tour.on || calm.matches); buttons(); run();
+  territory(s.d); when(s); if (cut) tour.e = hop(); aim(!tour.on || calm.matches || cut); buttons(); run();
 }
 // Points the camera at the stop: at once, or as a flight that lasts the hop. Panning or zooming by hand stops it until Fit or the next stop.
 function aim(now) {
-  const s = tour.stops[tour.i], from = tour.side && tour.i ? tour.stops[tour.i - 1].at : [], t = frame([...from, ...s.at, ...(s.to || []), ...(s.go || []).flatMap(g => g.slice(0, 2))]), look = v => [...v.invert([W / 2, H / 2]), W / v.k];
+  const s = tour.stops[tour.i], last = tour.stops[tour.i - 1], from = tour.side && last && last.map === s.map ? last.at : [], t = frame([...from, ...s.at, ...(s.to || []), ...(s.go || []).flatMap(g => g.slice(0, 2))]), look = v => [...v.invert([W / 2, H / 2]), W / v.k];
   tour.free = false; tour.cam = d3.interpolateZoom(look(view), look(t));
   // Armies fold into their group when the target view is too tight to tell them apart; settled per stop so markers do not flip mid-move.
   tour.fold = new Map(); const end = +day(s.d);
-  for (const [g, us] of d3.group(forces.units.filter(u => u.g && end >= +day(FOLD) && where(u, end)), u => u.g)) {
+  for (const [g, us] of d3.group(mine().filter(u => u.g && end >= +day(FOLD) && where(u, end)), u => u.g)) {
     const ps = us.map(u => where(u, end)), size = Math.max(...[0, 1].map(i => d3.max(ps, p => p[i]) - d3.min(ps, p => p[i]))) * t.k, own = us.filter(u => u.s === 'G').map(u => ({ u, c: proj.invert(where(u, end)) }));
     if (size < us.length * 27) { const c = middle(own); tour.fold.set(g, own.find(q => q.c === c).u); }
   }
@@ -265,9 +317,9 @@ function paint() {
   const draw_ = (a, b, k) => { const p = spot(a), q = spot(b); if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 24) arrows += arrow(p, q, k).s; };
   if (tour.side) {
     // A person: where they have been, the hop they are on, and who their orders and letters go to.
-    const color = `var(--u${tour.side})`, been = tour.stops.slice(0, tour.i + 1).map(q => q.at[0]), curve = (a, b) => { const p = spot(a), q = spot(b); return [p, [(p[0] + q[0]) / 2 - (q[1] - p[1]) * .14, (p[1] + q[1]) / 2 + (q[0] - p[0]) * .14], q]; };
+    const color = `var(--u${tour.side})`, run_ = d3.maxIndex(tour.stops.slice(0, tour.i + 1), (q, i) => i && q.map !== tour.stops[i - 1].map ? i : 0), been = tour.stops.slice(Math.max(0, run_), tour.i + 1).map(q => q.at[0]), curve = (a, b) => { const p = spot(a), q = spot(b); return [p, [(p[0] + q[0]) / 2 - (q[1] - p[1]) * .14, (p[1] + q[1]) / 2 + (q[0] - p[0]) * .14], q]; };
     const old = new Set(); for (let i = 1; i < been.length - 1; i++) if (been[i] !== been[i - 1]) { const id = [been[i - 1], been[i]].join(); if (!old.has(id)) { old.add(id); const [p, c, q] = curve(been[i - 1], been[i]); trails += `<path d="M${p}Q${c} ${q}" fill="none" stroke="${color}" stroke-width="2" opacity=".28"/>`; } }
-    const here = been[tour.i], prev = been[tour.i - 1]; let P = spot(here);
+    const here = been.at(-1), prev = been.at(-2); let P = spot(here);
     if (prev && prev !== here) {
       const [p, c, q] = curve(prev, here), f = there ? 1 : d3.easeCubicInOut(tour.e / hop()), m = [0, 1].map(i => p[i] + (c[i] - p[i]) * f); P = [0, 1].map(i => m[i] + (c[i] + (q[i] - c[i]) * f - m[i]) * f);
       trails += `<path d="M${p}Q${m} ${P}" fill="none" stroke="var(--bg)" stroke-width="7" opacity=".7"/><path d="M${p}Q${m} ${P}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`;
@@ -281,7 +333,7 @@ function paint() {
     s.at.forEach(k => dot(k));
     if (there) for (const [a, b, k] of s.go || []) draw_(a, b, k);
     const since = +day(s.d0 || s.d), list = [];
-    for (const u of forces.units) { let c = where(u, t); if (!c) continue; const rep = u.g && t >= +day(FOLD) && tour.fold.get(u.g); if (rep && rep !== u) continue;
+    for (const u of mine()) { let c = where(u, t); if (!c) continue; const rep = u.g && t >= +day(FOLD) && tour.fold.get(u.g); if (rep && rep !== u) continue;
       c = view.apply(c); const v = rep ? { l: u.g, ls: u.g.replace('Army Group', 'AG'), k: 'grp', s: 'G', n: u.g } : u.was && d < u.was.until ? { ...u, ...u.was } : u, lead = s.cast.includes(v.l) || s.cast.includes(u.g); if (seenAt(c)) list.push({ u, v, c, lead }); }
     // Markers that would sit on top of each other are nudged apart; trails still end at the true point.
     for (const q of list) { q.p = [...q.c]; q.w = q.v.k === 'grp' ? 17 : 14; }
@@ -297,9 +349,8 @@ function paint() {
     }
     if (!named) names_();
   }
-  for (const k of CITIES) { const p = spot(k); if (s.at.includes(k) || !seenAt(p) || hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3])) continue; if (label('c:' + k, ch.places[k].n, p, 'c', 6, 'c', ['R', 'L'])) dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="var(--mid)"/>` + dots; }
-  const far = proj([21, 50])[0] - proj([20, 50])[0];
-  for (const kind of ['land', 'sea']) for (const n of names[kind]) if (!(n.from > d) && !(n.to <= d)) { const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * far * view.k * 1.05 : view.k < 2.2) continue; const b = [p[0] - w / 2 - 3, p[1] - 8, p[0] + w / 2 + 3, p[1] + 7]; if (hits(b)) continue; boxes.push(b); back += `<text class="${kind}" x="${p[0]}" y="${p[1] + 4}">${esc(n.n)}</text>`; }
+  for (const k of MAPS[map].cities) { const p = spot(k); if (s.at.includes(k) || !seenAt(p) || hits([p[0] - 3, p[1] - 3, p[0] + 3, p[1] + 3])) continue; if (label('c:' + k, ch.places[k].n, p, 'c', 6, 'c', ['R', 'L'])) dots = `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="var(--mid)"/>` + dots; }
+  for (const kind of ['land', 'sea']) for (const n of names[kindOf(kind)]) if (!(n.from > d) && !(n.to <= d)) { const p = at(n.c), w = wide(n.n, kind); if (n.w ? w > n.w * degree(n.c) * view.k * 1.05 : view.k < 2.2) continue; const b = [p[0] - w / 2 - 3, p[1] - 8, p[0] + w / 2 + 3, p[1] + 7]; if (hits(b)) continue; boxes.push(b); back += `<text class="${kind}" x="${p[0]}" y="${p[1] + 4}">${esc(n.n)}</text>`; }
   $('approx').textContent = tour.side ? '' : slim ? 'Approximate' : 'Army positions approximate';
   over.html(back + trails + arrows + dots + marks + text); ruled();
 }
@@ -315,7 +366,9 @@ $('read').onclick = () => { const p = tour.stops[tour.i].p; go(p); $('scene').fi
 $('where').addEventListener('submit', e => {
   e.preventDefault(); const t = $('time').value.trim(), typed = +$('page').value;
   if (t) { const s = secs(t); if (s === null) return $('msg').textContent = 'Write the time as 1:05:30 or 42:10.'; if (s > length()) return $('msg').textContent = 'That is past the end of the chapter. Set its length below.'; go(fromTime(s)); $('msg').textContent = `About page ${toUser(pos)}.`; $('time').value = ''; return; }
-  $('time').value = ''; if (!(typed >= set.p0 && typed <= set.p1)) return $('msg').textContent = `This chapter runs from page ${set.p0} to ${set.p1}.`;
+  $('time').value = ''; if (!(typed >= set.p0 && typed <= set.p1)) { // a page of another chapter opens that chapter
+    const b = typed && books.find(b => { const r = range(b); return typed >= r.p0 && typed <= r.p1; }); if (!b) return $('msg').textContent = `This site covers pages ${range(books[0]).p0} to ${range(books.at(-1)).p1}, chapters ${CHAPTERS[0]} to ${CHAPTERS.at(-1)}.`; open(b);
+  }
   const p = fromUser(typed), first = ch.scenes.find(x => Math.floor(x.p) === Math.floor(p + 1e-6)); go(first && span() === 1 ? first.p : p);
 });
 $('page').addEventListener('input', () => { $('time').value = ''; });
@@ -332,6 +385,7 @@ $('when').addEventListener('click', e => {
 });
 $('tokey').onclick = () => $('keyhead').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
 addEventListener('hashchange', () => { const p = ch && linked(); if (p) go(p); });
+$('chapter').onchange = () => { const b = books.find(b => b.chapter === +$('chapter').value); go(b.scenes[0].p); };
 $('prev').onclick = () => tour ? seek(tour.i - 1) : step(-1); $('next').onclick = () => tour ? seek(tour.i + 1) : step(1);
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.p); $('scene').firstChild.focus(); } });
 $('forces').onchange = () => { $('tip').hidden = true; overlay(); }; $('fit').onclick = () => fit();
@@ -339,29 +393,37 @@ const nudge = f => { if (tour) tour.free = true; svg.call(zoom.scaleBy, f); }; $
 for (const id of ['p0', 'p1', 'len']) $(id).addEventListener('change', () => {
   const a = +$('p0').value, b = +$('p1').value, l = $('len').value.trim();
   if (!(a >= 1 && b > a) || (l && !secs(l))) return $('msg2').textContent = 'Check these: the last page must come after the first, and length looks like 2:35:00.';
-  set = { p0: a, p1: b, len: l }; go(pos);
+  set = sets[ch.chapter] = { p0: a, p1: b, len: l }; shown = -1; go(pos);
 });
 $('map').addEventListener('click', e => {
   const u = e.target.closest('.unit'), tip = $('tip'); tip.hidden = !u; if (!u) return;
   const r = $('mapbox').getBoundingClientRect(); tip.textContent = u.dataset.n; tip.style.left = Math.max(4, Math.min(e.clientX - r.left, W - 235)) + 'px'; tip.style.top = Math.min(e.clientY - r.top + 14, H - 80) + 'px';
 });
 const fonts = Promise.all(['600 16px "Barlow Condensed"', '500 13px Barlow', 'italic 500 13px Barlow'].map(f => document.fonts.load(f))).catch(() => {});
-Promise.all([...['ch23', 'basemap', 'status', 'forces', 'labels', 'water', 'tours'].map(u => fetch(`data/${u}.json`).then(r => { if (!r.ok) throw Error(u); return r.json(); })), fonts]).then(r => {
-  [ch, topo, status, forces, names, water, tours] = r; for (const u of forces.units) { u.ms = u.t.map(q => +day(q[0])); u.stop = u.end ? +day(u.end) : Infinity; }
-  $('who').innerHTML = tours.map(q => `<option value="${q.id}">${esc(q.n)}</option>`).join('');
-  const old = load(); set = old.set?.p1 > old.set?.p0 ? old.set : { p0: ch.first, p1: ch.last, len: '' };
-  $('p0').value = set.p0; $('p1').value = set.p1; $('len').value = set.len; $('slide').min = ch.first; $('slide').max = ch.last + .95;
-  const fixed = (c, d) => land.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke').attr('d', d || null), all = topojson.feature(topo, topo.objects.countries).features;
-  land.selectAll('path.t').data(all).join('path').attr('class', 't').attr('d', path);
-  land.append('clipPath').attr('id', 'ussr').append('path').attr('d', all.filter(f => side(f.id, '1941-06-22') === 'S').map(f => path(f)).join(''));
-  land.append('g').attr('clip-path', 'url(#ussr)').append('path').attr('class', 'taken');
-  for (const [k, g] of d3.group(water.rivers, r => r.k)) fixed('r', path({ type: 'MultiLineString', coordinates: g.map(r => r.c) })).attr('stroke-width', k < 5 ? 1.7 : k < 7 ? 1.2 : .8);
-  fixed('l', water.lakes.map(l => 'M' + l.map(proj).join('L') + 'Z').join(''));
-  fixed('coast', path(topojson.mesh(topo, topo.objects.countries, (a, b) => a === b))); fixed('i'); fixed('b');
-  const f = land.append('g').attr('clip-path', 'url(#ussr)'); for (const c of ['soft', 'front']) f.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke');
+// Draws the land of one map, once; turn() then shows it.
+function drawLand(id) {
+  const M = MAPS[id], g = M.g = land.append('g').attr('class', id), to = d3.geoPath(M.proj), geo = M.topo.objects.countries, wet = id === 'europe' ? water : { lakes: water.wide }, all = topojson.feature(M.topo, geo).features;
+  const fixed = (c, d) => g.append('path').attr('class', c).attr('vector-effect', 'non-scaling-stroke').attr('d', d || null);
+  g.selectAll('path.t').data(all).join('path').attr('class', 't').attr('d', to);
+  g.append('clipPath').attr('id', 'ussr-' + id).append('path').attr('d', all.filter(f => side(f.id, '1941-06-22') === 'S').map(f => to(f) || '').join(''));
+  const soviet = c => g.append('g').attr('clip-path', `url(#ussr-${id})`).append('g').attr('class', c); soviet('taken');
+  for (const [k, l] of d3.group(wet.rivers || [], r => r.k)) fixed('r', to({ type: 'MultiLineString', coordinates: l.map(r => r.c) })).attr('stroke-width', k < 5 ? 1.7 : k < 7 ? 1.2 : .8);
+  fixed('l', wet.lakes.map(l => to({ type: 'LineString', coordinates: l })).filter(d => d).map(d => d + 'Z').join(''));
+  fixed('coast', to(topojson.mesh(M.topo, geo, (a, b) => a === b))); fixed('i'); fixed('b'); soviet('fronts');
+}
+function turn(id) { map = id; proj = MAPS[id].proj; path = d3.geoPath(proj); for (const [k, M] of Object.entries(MAPS)) M.g?.attr('display', k === id ? null : 'none'); if (tour) tour.sides = {}; }
+const json = u => fetch(`data/${u}.json`).then(r => { if (!r.ok) throw Error(u); return r.json(); });
+let far_; // the wide maps load when a passage first needs them
+const fetchWorld = () => { $('msg').textContent = 'Loading the wide map\u2026'; return far_ ||= json('world').then(w => { for (const id of ['atlantic', 'world']) { MAPS[id].topo = w; drawLand(id); } turn(map); $('msg').textContent = ''; return true; }).catch(e => { far_ = null; $('msg').textContent = 'The wide map did not load. Try again.'; console.error(e); }); };
+Promise.all([Promise.all(CHAPTERS.map(n => json('ch' + n))), ...['basemap', 'status', 'forces', 'labels', 'water'].map(json), fonts]).then(r => {
+  [books, topo, status, forces, names, water] = r; for (const u of forces.units) { u.ms = u.t.map(q => +day(q[0])); u.stop = u.end ? +day(u.end) : Infinity; }
+  MAPS.europe.topo = topo; $('chapter').innerHTML = books.map(b => `<option value="${b.chapter}">${b.chapter}. ${esc(b.title)}</option>`).join('');
+  const old = stored('hm'), first = stored('hm-ch23'), good = q => q?.p1 > q?.p0; if (good(first.set)) sets[23] = first.set;
+  for (const [k, q] of Object.entries(old.sets || {})) if (good(q)) sets[k] = { p0: q.p0, p1: q.p1, len: q.len || '' };
+  drawLand('europe');
   const pic = s => `<svg viewBox="0 0 34 20">${s}</svg>`, item = (s, t) => `<div>${pic(s)}<span>${t}</span></div>`;
   $('key').innerHTML = item('<circle cx="17" cy="10" r="7" fill="var(--ink)"/>', 'Main place') + item('<circle cx="17" cy="10" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/>', 'Also mentioned') + item(arrow([-10, 11], [44, 11], 'G').s, 'Military move') + item(arrow([-10, 11], [44, 11], 'g').s, 'Planned move') + item(arrow([-10, 11], [44, 11], 't').s, 'Travel or message') + item('<path d="M0 10h34" stroke="var(--uG)" stroke-width="12" opacity=".18"/><path d="M0 10h34" stroke="var(--uG)" stroke-width="2.6"/>', 'Front, approximate') + item(sign('inf', 'G'), 'Army') + item(sign('arm', 'G'), 'Armor') + item(sign('grp', 'G'), 'Army group, Soviet front or district') + item(sign('sea', 'B'), 'Fleet') + item(sign('air', 'G'), 'Air force') + Object.entries(SIDES).map(([k, n]) => item(`<rect x="5" y="2" width="24" height="16" fill="var(--${k})" stroke="var(--dim)"/>`, n)).join('');
-  svg.call(zoom); pos = linked() || (Number.isFinite(old.pos) && old.pos) || ch.first; draw(); shown = -1; size(); go(pos, 'jump');
+  svg.call(zoom); pos = linked() || [old.pos, first.pos].find(Number.isFinite) || books[0].first; const box = $('mapbox').getBoundingClientRect(); W = box.width; H = box.height; go(pos, 'jump');
 }).catch(e => { $('msg').textContent = 'The map data did not load. Reload to try again.'; console.error(e); });
 const ro = new ResizeObserver(size); ro.observe($('mapbox'));
 }

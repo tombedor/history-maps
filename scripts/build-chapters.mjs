@@ -2,13 +2,13 @@
 // Usage: node scripts/build-chapters.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { P, AREA } from '../data/places.mjs';
-const CHAPTERS = [23], CITIES = ['berlin', 'moscow', 'london', 'rome', 'paris', 'warsaw', 'kiev', 'leningrad', 'bucharest', 'athens', 'belgrade', 'budapest', 'vienna', 'helsinki', 'riga', 'minsk', 'sofia'];
+const CHAPTERS = [23, 24, 25], WIDE = ['washington', 'newyork', 'reykjavik', 'dakar', 'tokyo', 'singapore', 'manila', 'vladivostok', 'pearl'], CITIES = ['berlin', 'moscow', 'london', 'rome', 'paris', 'warsaw', 'kiev', 'leningrad', 'bucharest', 'athens', 'belgrade', 'budapest', 'vienna', 'helsinki', 'riga', 'minsk', 'sofia'];
 const { units } = JSON.parse(readFileSync(new URL('../data/forces.json', import.meta.url))), known = new Set(units.flatMap(u => [u.l, u.g, u.was?.l]));
 const inEurope = ([, x, y]) => x > -26 && x < 60 && y > 22 && y < 73, isDate = d => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(new Date(d));
 const opt = (k, v) => v && v.length ? { [k]: v } : {}, arrow = g => { const [path, k, bend] = g.split(':'); return [...path.split('>'), k, ...(bend ? [+bend] : [])]; };
 let failed = 0;
 for (const n of CHAPTERS) {
-  const c = (await import(`../data/ch${n}.mjs`)).default, bad = [], used = new Set(CITIES);
+  const c = (await import(`../data/ch${n}.mjs`)).default, bad = [], used = new Set([...CITIES, ...WIDE]);
   const { S, KIND = {}, LEAD = {}, HIDE = {}, FAR = {}, MAP = {}, armies = [], people = {} } = c;
   const scenes = S.map(([p, d, t, s, at, go = [], note]) => ({ p, d, t, s, at, go: go.map(g => { const a = arrow(g); a[2] ||= KIND[p]; return a; }), ...opt('note', note), ...opt('map', MAP[p]), ...opt('lead', LEAD[p]), ...opt('hide', HIDE[p]), ...opt('far', FAR[p]) }));
   // A person's stop may end with the name of the map it is drawn on; an army stop too.
