@@ -83,23 +83,27 @@ const S = [
 // Armies: [page, clock from, clock to, seconds the clock runs, title, text, places in frame, units it is about, arrows, note]
 // Units glide between the dated points in forces.json. Arrows are only for moves that file has no unit for.
 const LINE = ['konigsberg', 'riga', 'minsk', 'brest', 'kiev', 'kishinev'], G3 = ['Army Group North', 'Army Group Centre', 'Army Group South'], REDS = ['Northwestern Front', 'Western Front', 'Southwestern Front', 'Southern Front'];
+// Text on its own starts a part: one area of fighting, played through in date order before the next part starts.
 const armies = [
+'North Africa',
+[734,'1940-09-11','1940-09-18',5,'Italy enters Egypt','Graziani\u2019s army advances sixty miles to Sidi Barrani and stops.',['tobruk','bardia','barrani','matruh','alex'],['Italian 10th','British desert force'],[]],
+[735.7,'1940-12-08','1941-02-08',12,'Wavell destroys the Italian Tenth Army','A small British force sweeps across Cyrenaica and cuts the Italians off at Beda Fomm.',['benghazi','fomm','tobruk','bardia','barrani'],['Italian 10th','British desert force','XIII Corps'],[]],
+[743,'1941-02-13','1941-02-20',4,'Rommel reaches Africa','Hitler sends an armored division to save the Italians. British intelligence notices only at the end of the month.',['tripoli','agheila','benghazi'],['Rommel','Cyrenaica Command'],[]],
+[743.1,'1941-03-30','1941-04-14',10,'Rommel retakes Cyrenaica','He strikes on the last day of March. In twelve days he surrounds Tobruk and reaches Bardia.',['agheila','benghazi','tobruk','bardia','barrani'],['Rommel','Cyrenaica Command','Tobruk garrison'],[]],
+'The Balkans',
+[720.1,'1940-10-08','1940-10-14',3,'A \u201cmission\u201d to Rumania','German troops arrive, officially as trainers. Their real task is to hold the oil and prepare a southern flank.',['vienna','bucharest','ploesti'],['Military mission'],['vienna>bucharest:G']],
+[733,'1940-10-27','1940-11-24',8,'Italy invades Greece','Mussolini attacks without telling Hitler in time. Within a week it is a rout, and the Greeks push into Albania.',['tepelene','salonika','athens','taranto'],['Italian armies','Greek Army'],[]],
+[739.3,'1941-02-27','1941-03-10',6,'Across the Danube','German units enter Bulgaria from Rumania on the night of February 28, taking position against Greece.',['bucharest','sofia','salonika','belgrade'],['12th Army','1st Panzer','British W Force'],[]],
+[742.35,'1941-04-05','1941-04-18',11,'Yugoslavia falls','Germany attacks on April 6, Belgrade falls on the 13th, and the army surrenders on the 17th.',['zagreb','belgrade','sofia','salonika','sarajevo'],['2nd Army','1st Panzer','12th Army','Yugoslav Army','Italian 2nd'],[]],
+[742.75,'1941-04-18','1941-04-28',8,'Greece falls','The northern Greek armies surrender by April 23. The British retreat south and leave by sea; Athens falls on the 27th.',['salonika','athens','tepelene','crete'],['12th Army','British W Force','Greek Army','Italian armies'],[]],
+[742.93,'1941-05-19','1941-06-01',7,'Crete','German airborne troops land on May 20 and hold the island by the end of the month.',['athens','crete','alex'],['Airborne troops','Creforce','British fleet'],['athens>crete:G']],
+'The road to Russia',
 [714,'1940-06-14','1940-06-18',4,'Red Army takes the Baltic States','While Germany finishes France, Soviet troops occupy Lithuania on June 15, then Latvia and Estonia.',['kaunas','riga','tallinn','leningrad','minsk'],[],['moscow>riga:S','moscow>kaunas:S','leningrad>tallinn:S']],
 [715,'1940-06-26','1940-06-30',4,'Bessarabia and northern Bucovina','Rumania yields to a Soviet ultimatum on June 27. Troops march in the next day.',['kishinev','czernowitz','bucharest','odessa','kiev'],[],['odessa>kishinev:S','kiev>czernowitz:S']],
 [718.57,'1940-07-18','1940-09-14',5,'Germany turns east','Divisions begin moving from the West to Poland, quietly, so that Russia will not suspect an offensive.',['paris','berlin','warsaw'],['18th Army','Army Group B'],['paris>warsaw:G']],
-[734,'1940-09-11','1940-09-18',5,'Italy enters Egypt','Graziani\u2019s army advances sixty miles to Sidi Barrani and stops.',['tobruk','bardia','barrani','matruh','alex'],['Italian 10th','British desert force'],[]],
-[720.1,'1940-10-08','1940-10-14',3,'A \u201cmission\u201d to Rumania','German troops arrive, officially as trainers. Their real task is to hold the oil and prepare a southern flank.',['vienna','bucharest','ploesti'],['Military mission'],['vienna>bucharest:G']],
-[733,'1940-10-27','1940-11-24',8,'Italy invades Greece','Mussolini attacks without telling Hitler in time. Within a week it is a rout, and the Greeks push into Albania.',['tepelene','salonika','athens','taranto'],['Italian armies','Greek Army'],[]],
-[735.7,'1940-12-08','1941-02-08',12,'Wavell destroys the Italian Tenth Army','A small British force sweeps across Cyrenaica and cuts the Italians off at Beda Fomm.',['benghazi','fomm','tobruk','bardia','barrani'],['Italian 10th','British desert force','XIII Corps'],[]],
-[743,'1941-02-13','1941-02-20',4,'Rommel reaches Africa','Hitler sends an armored division to save the Italians. British intelligence notices only at the end of the month.',['tripoli','agheila','benghazi'],['Rommel','Cyrenaica Command'],[]],
-[739.3,'1941-02-27','1941-03-10',6,'Across the Danube','German units enter Bulgaria from Rumania on the night of February 28, taking position against Greece.',['bucharest','sofia','salonika','belgrade'],['12th Army','1st Panzer','British W Force'],[]],
-[743.1,'1941-03-30','1941-04-14',10,'Rommel retakes Cyrenaica','He strikes on the last day of March. In twelve days he surrounds Tobruk and reaches Bardia.',['agheila','benghazi','tobruk','bardia','barrani'],['Rommel','Cyrenaica Command','Tobruk garrison'],[]],
-[742.35,'1941-04-05','1941-04-18',11,'Meanwhile: Yugoslavia','The clock goes back to April 5. Germany attacks the next day, Belgrade falls on the 13th, and the army surrenders on the 17th.',['zagreb','belgrade','sofia','salonika','sarajevo'],['2nd Army','1st Panzer','12th Army','Yugoslav Army','Italian 2nd'],[]],
-[742.75,'1941-04-18','1941-04-28',8,'Greece falls','The northern Greek armies surrender by April 23. The British retreat south and leave by sea; Athens falls on the 27th.',['salonika','athens','tepelene','crete'],['12th Army','British W Force','Greek Army','Italian armies'],[]],
-[742.93,'1941-05-19','1941-06-01',7,'Crete','German airborne troops land on May 20 and hold the island by the end of the month.',['athens','crete','alex'],['Airborne troops','Creforce','British fleet'],['athens>crete:G']],
-[759.4,'1941-05-12','1941-06-21',8,'Deployment against Russia','The clock goes back to May 12. The troop timetable takes effect on May 22, and armies gather from East Prussia to Rumania.',LINE,[...G3,'Baltic District','Western District','Kiev District','Odessa District'],[]],
+[759.4,'1941-05-12','1941-06-21',8,'Deployment against Russia','The troop timetable takes effect on May 22, and armies gather from East Prussia to Rumania.',LINE,[...G3,'Baltic District','Western District','Kiev District','Odessa District'],[]],
 [765.4,'1941-06-22','1941-07-02',16,'Barbarossa','The attack begins before dawn on June 22. The bridges are taken intact, and whole Soviet armies are soon encircled.',LINE,[...G3,...REDS],[]],
-[765.58,'1941-07-03','1941-07-03',1,'\u201cWon in fourteen days\u201d','Halder writes that the campaign is practically decided. The line shows the approximate front that day.',LINE,[...G3,...REDS],[]]
+[765.58,'1941-07-03','1941-07-03',1,'\u201cWon in fourteen days\u201d','Halder writes that the campaign is practically decided. The line shows the approximate front that day.',LINE,[...G3,...REDS],[]],
 ];
 
 // People: [page, date, place, title, text, places a message or order goes to, note]

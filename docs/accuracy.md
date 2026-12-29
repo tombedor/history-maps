@@ -15,6 +15,7 @@ Checked in December 2026 by comparing each claim with published references found
 - Petsamo's line, and the southern edge of Cyrenaica.
 
 ## Play view
+- **The armies and The fleets** play one area at a time, so dates restart when a new part begins. Within a part they run forward. The order of parts is ours, not Shirer's.
 - **Armies** glide between the dated points in `data/forces.json`. Dates and points were checked as above; the path and speed between them are drawn, not sourced. Run `node scripts/check-moves.mjs` to list paths that cross water.
 - The front line starts on July 3, 1941. Before that, only the armies advance.
 - **People** follow the chapter page by page. Outside knowledge is marked in a note: Buchanan Castle, Mytchett, Ditchley Park, Hitler's whereabouts on June 21, 1941. The three British places were confirmed by search extracts ([Imperial War Museum](https://blogs.iwm.org.uk/partnerships/2021/05/part-two-rudolf-hess-mission-peace-guest-post-linda-parker), [Langworth on Ditchley](https://richardlangworth.com/hess-flight-1941)). Sources disagree on the day of Lord Simon's visit; the page keeps Shirer's June 10. No source was found for Schulenburg spending his September 1940 leave in Berlin; Shirer says only Germany.

@@ -9,13 +9,14 @@
 <div id="date"></div>
 <div id="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="tokey">Key</button><button id="fit">Fit</button></div>
 <svg id="inset" aria-hidden="true"></svg><div id="corner"><p id="approx"></p><div id="scale"><i></i><span></span></div></div>
-<div id="tip" hidden></div></section>
+<div id="card" aria-hidden="true" hidden></div><div id="tip" hidden></div></section>
 <div id="bar"><button id="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z"/></svg><span>Play</span></button><select id="who" aria-label="What to play"></select><button id="speed" aria-label="Speed">1×</button>
 <svg id="when" role="img" aria-label="Date on a timeline"></svg></div>
 <section id="panel">
 <label class="pick" for="chapter">Chapter<select id="chapter"></select></label>
 <nav><button id="prev" aria-label="Previous passage"><svg viewBox="0 0 20 20"><path d="M13 3 6 10l7 7"/></svg></button><input id="slide" type="range" step="0.05" aria-label="Position in chapter"><span id="stop"></span><button id="next" aria-label="Next passage"><svg viewBox="0 0 20 20"><path d="m7 3 7 7-7 7"/></svg></button></nav>
 <article id="scene" aria-live="polite"></article>
+<ol id="parts" aria-label="Parts, by area"></ol>
 <div id="leave"><button id="read"></button><button id="back"></button></div>
 <form id="where">
 <label for="page">Page<input id="page" inputmode="numeric" autocomplete="off"></label>

@@ -62,16 +62,21 @@ const S = [
 ];
 
 // What the Play button shows. Formats as in ch23.mjs; an army stop may end with a note and a map.
+// Text on its own starts a part: one area of fighting, played through in date order before the next part starts.
 const armies = [
+'The Atlantic',
 [792.1,'1941-07-05','1941-07-08',4,'Americans in Iceland','US Marines take over the defense of the island from the British.',['reykjavik','argentia','washington','london'],['US Marines','US Atlantic Fleet','Home Fleet'],['argentia>reykjavik:U'],'','atlantic'],
-[795.3,'1941-07-26','1941-07-30',4,'Japan takes southern Indochina','The bases put Malaya and the Dutch oil within reach.',['saigon','hainan','singapore','manila'],['Japanese, Indochina','British, Malaya','US, Philippines'],['hainan>saigon:J'],'','world'],
 [793,'1941-09-04','1941-10-31',8,'An undeclared war','The Greer is attacked on September 4, the Kearny is hit on October 17, and the Reuben James is sunk on October 31.',['greer','kearny','reuben','reykjavik'],['U-boats','US Marines'],[],'','atlantic'],
-[797.2,'1941-11-25','1941-12-06',12,'The carriers cross the Pacific','The strike force keeps to the empty north, in radio silence, and is not seen.',['hitokappu','tokyo','pearl'],['Japanese carriers','US Pacific Fleet'],[],'','world'],
+[811,'1941-12-12','1941-12-12',1,'The American coast is next','Germany is now at war with the United States. Raeder prepares to send large submarines across the Atlantic.',['newyork','lorient','washington'],['U-boats','US Atlantic Fleet'],['lorient>newyork:g'],'','atlantic'],
+'North Africa',
+[811.3,'1941-11-18','1941-12-31',10,'Rommel retreats','In a hard battle the new British Eighth Army reaches Tobruk and drives Rommel back to El Agheila.',['tobruk','benghazi','agheila','bardia'],['Rommel','Eighth Army','Tobruk garrison'],[],'Shirer mentions the retreat in one line. Dates come from other sources.'],
+'Southeast Asia',
+[795.3,'1941-07-26','1941-07-30',4,'Japan takes southern Indochina','The bases put Malaya and the Dutch oil within reach.',['saigon','hainan','singapore','manila'],['Japanese, Indochina','British, Malaya','US, Philippines'],['hainan>saigon:J'],'','world'],
 [801.92,'1941-12-03','1941-12-08',9,'The southern invasion','Transports from Hainan round Indochina and land troops in Thailand and Malaya.',['hainan','saigon','kota','singapore'],['Invasion fleet','Japanese, Indochina','British, Malaya','Force Z'],[],'Shirer follows this fleet only to December 6.','world'],
-[802.4,'1941-12-06','1941-12-07',5,'Pearl Harbor','Planes from the carriers strike the American fleet.',['pearl','launch'],['Japanese carriers','US Pacific Fleet'],['launch>pearl:J'],'Dates are local. The landings in Malaya began about an hour before this attack, when it was already December 8 there.','world'],
 [810.45,'1941-12-08','1941-12-10',6,'Force Z','Two British battleships go out to stop the landings and are sunk from the air.',['forcez','singapore','saigon','kota'],['Force Z','Invasion fleet','British, Malaya'],['saigon>forcez:J'],'','world'],
-[811,'1941-12-12','1941-12-12',1,'Next: the American coast','Raeder prepares to send large submarines across the Atlantic.',['newyork','lorient','washington'],['U-boats','US Atlantic Fleet'],['lorient>newyork:g'],'','atlantic'],
-[811.3,'1941-11-18','1941-12-31',10,'Rommel retreats too','In a hard battle the new British Eighth Army reaches Tobruk and drives Rommel back to El Agheila.',['tobruk','benghazi','agheila','bardia'],['Rommel','Eighth Army','Tobruk garrison'],[],'Shirer mentions the retreat in one line. Dates come from other sources.']
+'Pearl Harbor',
+[797.2,'1941-11-25','1941-12-06',12,'The carriers cross the Pacific','The strike force keeps to the empty north, in radio silence, and is not seen.',['hitokappu','tokyo','pearl'],['Japanese carriers','US Pacific Fleet'],[],'','world'],
+[802.4,'1941-12-06','1941-12-07',5,'Pearl Harbor','Planes from the carriers strike the American fleet.',['pearl','launch'],['Japanese carriers','US Pacific Fleet'],['launch>pearl:J'],'Dates are local. The landings in Malaya began about an hour before this attack, when it was already December 8 there.','world'],
 ];
 const people = {
 hitler: ['Hitler', 'G', [

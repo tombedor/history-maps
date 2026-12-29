@@ -133,8 +133,8 @@ function when(s) {
   const el = $('when'), w = el.clientWidth, h = el.clientHeight, x = along(w), y = h - 14, narrow = w < 720;
   const months = ticks(w), X = Math.max(18, x(day(s.d)));
   el.innerHTML = `<line x1="18" x2="${w - 18}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>` +
-    months.map(m => `<text x="${Math.max(18, x(m))}" ${x(m) < 40 ? 'style="text-anchor:start"' : ''} y="${h < 50 ? 15 : 19}" ${m.getMonth() === 0 ? 'style="fill:var(--ink);font-weight:600"' : ''}>${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || m === months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
-    (tour ? tour.stops : ch.scenes).map(q => `<line x1="${Math.max(18, x(day(q.d)))}" x2="${Math.max(18, x(day(q.d)))}" y1="${y - 5}" y2="${y + 5}" stroke="var(--dim)" stroke-width="1.5" opacity=".6"/>`).join('') +
+    months.map(m => `<text x="${Math.max(18, m.getMonth() ? x(m) : Math.min(x(m), w - 58))}" y="${h < 50 ? 15 : 19}" style="${x(m) < 40 ? 'text-anchor:start;' : ''}${m.getMonth() === 0 ? 'fill:var(--ink);font-weight:600' : ''}">${m.toLocaleDateString('en-US', { month: 'short' })}${m.getMonth() === 0 || m === months[0] ? ' ' + m.getFullYear() : ''}</text>`).join('') +
+    (tour ? tour.stops : ch.scenes).map(q => `<line x1="${Math.max(18, x(day(q.d)))}" x2="${Math.max(18, x(day(q.d)))}" y1="${y - 5}" y2="${y + 5}" stroke="var(--dim)" stroke-width="1.5" opacity="${tour && q.part !== s.part ? .25 : .7}"/>`).join('') +
     (day(s.d) < day(months_[0]) ? `<path d="M10 ${y}l10-7v14z" fill="var(--uS)"/>` : `<circle id="now" cx="${X}" cy="${y}" r="7" fill="var(--uS)" stroke="var(--bg)" stroke-width="2"/>`);
 }
 // A folded group sits on its most central German army, so it never lands in empty country or on an ally.
@@ -245,7 +245,10 @@ function inset(s) {
 function size() { const r = $('mapbox').getBoundingClientRect(); if (!r.width || (r.width === W && r.height === H)) return; W = r.width; H = r.height; if (ch) { when(tour ? tour.stops[tour.i] : ch.scenes[index()]); fit(true); } }
 
 // Play: a tour is a list of dated stops. Everything drawn follows from the stop and the seconds spent on it.
-const DAY = 864e5, iso = t => d3.timeFormat('%Y-%m-%d')(new Date(t)), hop = () => calm.matches ? 0 : tour.i || tour.id !== 'armies' ? 1.8 : 0;
+const DAY = 864e5, iso = t => d3.timeFormat('%Y-%m-%d')(new Date(t)), hop = () => calm.matches ? 0 : 1.8;
+// A tour's stops come in parts, one area each. A new part cuts to its area behind a title card, because its clock may start earlier.
+const opens = i => tour.stops[i].part && tour.stops[i].part !== tour.stops[i - 1]?.part, within = q => tour.stops.filter(s => s.part === q);
+const spanOf = q => { const s = within(q), m = d => day(d).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), a = m(s[0].d0 || s[0].d), b = m(s.at(-1).d); return a === b ? a : `${a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a} to ${b}`; };
 const lasts = s => hop() + Math.max(s.secs || 0, s.s.split(' ').length * .28 + 1.5);
 function start(id, on = true) {
   if (!MAPS.world.topo && tours.find(q => q.id === id).stops.some(s => s.map)) return fetchWorld().then(ok => ok && start(id, on));
@@ -253,17 +256,20 @@ function start(id, on = true) {
   tour = { ...tours.find(q => q.id === id), i: 0, e: 0, on, x2: tour?.x2 || $('speed').textContent === '2×' }; document.querySelector('main').classList.add('touring');
   $('back').textContent = `Back to page ${toUser(pos)}`; seek(0);
 }
-function leave() { tour = null; months_ = ch.range; document.querySelector('main').classList.remove('touring'); buttons(); shown = -1; }
+function leave() { tour = null; $('card').hidden = true; $('parts').innerHTML = ''; months_ = ch.range; document.querySelector('main').classList.remove('touring'); buttons(); shown = -1; }
 function buttons() { const on = tour?.on; $('play').lastChild.textContent = on ? 'Pause' : tour && tour.i === tour.stops.length - 1 && tour.e >= lasts(tour.stops[tour.i]) ? 'Replay' : 'Play'; $('play').querySelector('path').setAttribute('d', on ? 'M3 2h5v16H3zM12 2h5v16h-5z' : 'M5 2.5v15l12-7.5z'); }
 function seek(i) {
   const s = tour.stops[i]; if (!s) return;
   tour.i = i; tour.e = tour.on ? 0 : lasts(s); tour.free = false;
   const cut = (s.map || 'europe') !== map; if (cut) turn(s.map || 'europe');
+  const fresh = opens(i), own = within(s.part);
+  $('parts').innerHTML = s.part ? tour.stops.map((q, j) => opens(j) ? `<li><button data-i="${j}"${q.part === s.part ? ' aria-current="true"' : ''}>${esc(q.part)}<span>${spanOf(q.part)}</span></button></li>` : '').join('') : '';
+  $('card').innerHTML = fresh ? `<b>${esc(s.part)}</b><span>${spanOf(s.part)}</span>` : '';
   $('scene').innerHTML = `<h1 tabindex="-1">${esc(s.t)}</h1><p class="d">Page ${toUser(s.p)}, ${s.d0 && s.d0 !== s.d ? `${nice(s.d0)} to ${nice(s.d)}` : nice(s.d)}</p><p>${esc(s.s)}</p>${s.note ? `<p class="n">Note: ${esc(s.note)}</p>` : ''}`; $('scene').dataset.text = ''; $('panel').scrollTop = 0;
-  $('stop').textContent = `${i + 1} of ${tour.stops.length}`; $('read').textContent = `Go to page ${toUser(s.p)}`;
+  $('stop').textContent = s.part ? `${s.part}, ${own.indexOf(s) + 1} of ${own.length}` : `${i + 1} of ${tour.stops.length}`; $('read').textContent = `Go to page ${toUser(s.p)}`;
   $('map').setAttribute('aria-label', `Map, ${nice(s.d)}: ${tour.n}. ${s.t}. Places: ${s.at.map(k => ch.places[k].n).join(', ')}.`);
   $('prev').setAttribute('aria-disabled', i === 0); $('next').setAttribute('aria-disabled', i === tour.stops.length - 1);
-  territory(s.d); when(s); if (cut) tour.e = hop(); aim(!tour.on || calm.matches || cut); buttons(); run();
+  territory(s.d); when(s); if (cut && !fresh) tour.e = hop(); aim(!tour.on || calm.matches || cut || fresh); buttons(); run();
 }
 // Points the camera at the stop: at once, or as a flight that lasts the hop. Panning or zooming by hand stops it until Fit or the next stop.
 function aim(now) {
@@ -284,7 +290,7 @@ function run() {
   const tick = now => {
     if (!tour?.on) return; const s = tour.stops[tour.i], h = hop();
     tour.e += Math.min(100, now - then) / 1000 * (tour.x2 ? 2 : 1); then = now;
-    if (!tour.free && h && tour.e < h + .2) look_(d3.easeCubicInOut(Math.min(1, tour.e / h)));
+    if (!tour.free && h && tour.e < h + .2 && !opens(tour.i)) look_(d3.easeCubicInOut(Math.min(1, tour.e / h)));
     if (tour.e >= lasts(s)) { if (tour.stops[tour.i + 1]) return seek(tour.i + 1); tour.on = false; buttons(); }
     paint(); ticking = requestAnimationFrame(tick);
   }; ticking = requestAnimationFrame(tick);
@@ -298,6 +304,7 @@ function where(u, t) {
 function glide(ps, f) { const L = ps.slice(1).map((q, i) => Math.hypot(q[0] - ps[i][0], q[1] - ps[i][1])); let left = d3.sum(L) * f; for (let i = 0; i < L.length; i++) { if (left <= L[i] && L[i]) return ps[i].map((v, j) => v + (ps[i + 1][j] - v) * left / L[i]); left -= L[i]; } return ps[ps.length - 1]; }
 function moment() { // the clock: runs from the last stop to this one during the hop, then through the stop's own days
   const s = tour.stops[tour.i], h = hop(), a = +day(s.d0 || s.d), b = +day(s.d), prev = tour.stops[tour.i - 1];
+  if (tour.e < h && opens(tour.i)) return a;
   if (tour.e < h && prev) return +day(prev.d) + (a - day(prev.d)) * d3.easeCubicInOut(tour.e / h);
   return s.secs && !calm.matches ? a + (b - a) * Math.min(1, (tour.e - h) / s.secs) : b;
 }
@@ -305,6 +312,7 @@ function paint() {
   if (!tour || !W) return;
   const s = tour.stops[tour.i], slim = W < 560, t = moment(), d = iso(t), there = tour.e >= hop(), boxes = [[0, 0, $('date').offsetWidth + 20, $('date').offsetHeight + 16], [W - $('tools').offsetWidth - 14, 0, W, 60], [W - 150, H - 54, W, H]];
   if ($('date').textContent !== nice(d)) { $('date').textContent = nice(d); territory(d); }
+  $('card').hidden = there || !opens(tour.i);
   $('now')?.setAttribute('cx', Math.max(18, along($('when').clientWidth)(t)));
   const corner = inset(s); if (corner) boxes.push(corner);
   const hits = (b, m = 0) => b[0] < 4 || b[1] < 4 || b[2] > W - 4 || b[3] > H - 4 || boxes.some(o => b[0] - m < o[2] && b[2] + m > o[0] && b[1] - m < o[3] && b[3] + m > o[1]), seenAt = ([x, y]) => x > -20 && y > -20 && x < W + 20 && y < H + 20;
@@ -337,13 +345,17 @@ function paint() {
     const since = +day(s.d0 || s.d), list = [];
     for (const u of mine()) { let c = where(u, t); if (!c) continue; const rep = u.g && t >= +day(FOLD) && tour.fold.get(u.g); if (rep && rep !== u) continue;
       c = view.apply(c); const v = rep ? { l: u.g, ls: u.g.replace('Army Group', 'AG'), k: 'grp', s: 'G', n: u.g } : u.was && d < u.was.until ? { ...u, ...u.was } : u, lead = s.cast.includes(v.l) || s.cast.includes(u.g); if (seenAt(c)) list.push({ u, v, c, lead }); }
-    // Markers that would sit on top of each other are nudged apart; trails still end at the true point.
+    // Markers that would sit on top of each other are nudged apart, and off the cities the stop is about; trails still end at the true point.
     for (const q of list) { q.p = [...q.c]; q.w = q.v.k === 'grp' ? 17 : 14; }
-    for (let i = 0; i < 8; i++) for (const [a, b] of list.flatMap((a, i) => list.slice(i + 1).map(b => [a, b]))) { const dx = b.p[0] - a.p[0], dy = b.p[1] - a.p[1], ox = a.w + b.w - Math.abs(dx), oy = 19 - Math.abs(dy); if (ox <= 0 || oy <= 0) continue; const j = ox < oy ? 0 : 1, m = (j ? oy : ox) / 2 * (((j ? dy : dx) || 1) < 0 ? -1 : 1); a.p[j] -= m; b.p[j] += m; }
+    const first = s.at.filter(k => `${s.t} ${s.part}`.includes(ch.places[k].n));
+    for (let i = 0; i < 8; i++) {
+      for (const k of first) { const [x, y] = spot(k); for (const q of list) { const dx = q.p[0] - x, dy = q.p[1] - y, ox = q.w + 7 - Math.abs(dx), oy = 16 - Math.abs(dy); if (ox > 0 && oy > 0) { if (ox < oy) q.p[0] += dx < 0 ? -ox : ox; else q.p[1] += dy < 0 ? -oy : oy; } } }
+      for (const [a, b] of list.flatMap((a, i) => list.slice(i + 1).map(b => [a, b]))) { const dx = b.p[0] - a.p[0], dy = b.p[1] - a.p[1], ox = a.w + b.w - Math.abs(dx), oy = 19 - Math.abs(dy); if (ox <= 0 || oy <= 0) continue; const j = ox < oy ? 0 : 1, m = (j ? oy : ox) / 2 * (((j ? dy : dx) || 1) < 0 ? -1 : 1); a.p[j] -= m; b.p[j] += m; }
+    }
     for (const { u, v, c, lead } of list) { if (!lead || t <= since || tour.e < hop()) continue; const n = 24, ps = []; for (let i = 0; i <= n; i++) { const p = where(u, since + (t - since) * i / n); if (p) ps.push(view.apply(p)); }
       const line = 'M' + ps.map(p => p.map(z => z.toFixed(1))).join('L'); if (Math.hypot(ps[0][0] - c[0], ps[0][1] - c[1]) > 8 || ps.length > 3) trails += `<path d="${line}" fill="none" stroke="var(--bg)" stroke-width="9" opacity=".45" stroke-linejoin="round" stroke-linecap="round"/><path d="${line}" fill="none" stroke="var(--u${v.s})" stroke-width="5" opacity=".5" stroke-linejoin="round" stroke-linecap="round"/>`; }
     for (const { p, w } of list) boxes.push([p[0] - w + 1, p[1] - 9, p[0] + w - 1, p[1] + 9]);
-    const place = (k, gap = 9) => label(k, ch.places[k].n, spot(k), 'p', gap, '', ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb']), first = s.at.filter(k => s.t.includes(ch.places[k].n)), names_ = () => s.at.filter(k => !first.includes(k)).forEach(k => place(k)); let named = false; for (const k of first) place(k) || place(k, 24) || place(k, 38); // a place in the title is always named
+    const place = (k, gap = 9) => label(k, ch.places[k].n, spot(k), 'p', gap, '', ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb']), names_ = () => s.at.filter(k => !first.includes(k)).forEach(k => place(k)); let named = false; for (const k of first) place(k) || place(k, 24) || place(k, 38); // a place in the title, or in the part's name, is always named
     for (const { u, v, p: c, lead } of d3.sort(list, q => q.lead ? Math.max(0, s.cast.indexOf(q.v.l)) : 99)) { if (!lead && !named) { named = true; names_(); }
       const order = t >= +day(FOLD) && u.t[0][2] > 44 ? (v.s === 'S' ? ['R', 'Rt', 'Rb', 'B', 'T'] : ['L', 'Lt', 'Lb', 'B', 'T']) : ['R', 'L', 'T', 'B', 'Rt', 'Rb', 'Lt', 'Lb'], gap = v.k === 'grp' ? 18 : 15;
       const mark = `<g class="unit" data-n="${esc(v.n)}" opacity="${lead ? 1 : .45}">${sign(v.k, v.s, ...c)}</g>`; marks = lead ? marks + mark : mark + marks;
@@ -382,13 +394,17 @@ $('mapbox').addEventListener('keydown', e => {
 });
 $('when').addEventListener('click', e => {
   const w = $('when').clientWidth, x = along(w), m = e.clientX - $('when').getBoundingClientRect().left;
-  if (tour) return seek(d3.minIndex(tour.stops, s => Math.abs(x(day(s.d)) - m)));
+  if (tour) { // inside the current part's dates, stay in that part
+    const q = tour.stops[tour.i].part, own = within(q), stay = m >= x(day(own[0].d0 || own[0].d)) - 8 && m <= x(day(own.at(-1).d)) + 8;
+    return seek(d3.minIndex(tour.stops, s => stay && s.part !== q ? undefined : Math.abs(x(day(s.d)) - m)));
+  }
   go(ch.scenes[d3.minIndex(ch.scenes, s => Math.abs(Math.max(18, x(day(s.d))) - m))].p);
 });
 $('tokey').onclick = () => $('keyhead').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
 addEventListener('hashchange', () => { const p = ch && linked(); if (p) go(p); });
 $('chapter').onchange = () => { const b = books.find(b => b.chapter === +$('chapter').value); go(b.scenes[0].p); };
 $('prev').onclick = () => tour ? seek(tour.i - 1) : step(-1); $('next').onclick = () => tour ? seek(tour.i + 1) : step(1);
+$('parts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const i = b.dataset.i; seek(+i); $('parts').querySelector(`[data-i="${i}"]`).focus(); } });
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.p); $('scene').firstChild.focus(); } });
 $('forces').onchange = () => { $('tip').hidden = true; overlay(); }; $('fit').onclick = () => fit();
 const nudge = f => { if (tour) tour.free = true; svg.call(zoom.scaleBy, f); }; $('zin').onclick = () => nudge(1.5); $('zout').onclick = () => nudge(1 / 1.5);

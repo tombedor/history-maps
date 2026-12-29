@@ -50,19 +50,24 @@ const S = [
 ];
 
 // What the Play button shows. Formats as in ch23.mjs.
+// Text on its own starts a part: one area of fighting, played through in date order before the next part starts.
 const armies = [
+'The first advance',
 [769.6,'1941-07-03','1941-07-16',9,'To Smolensk','Bock\u2019s armor reaches Smolensk on July 16, two hundred miles from Moscow.',['minsk','smolensk','moscow','kiev','leningrad'],['Army Group North','Army Group Centre','Army Group South','Western Front'],[]],
 [767,'1941-07-17','1941-08-21',11,'The center halts','Leeb closes on Leningrad and Rundstedt reaches the Dnieper bend. The center waits while Hitler and his generals argue.',['leningrad','smolensk','moscow','kiev','kremenchug'],['Army Group North','Army Group Centre','Army Group South','Western Front'],[]],
+'Leningrad',
+[767.6,'1941-08-22','1941-09-30',8,'Leningrad cut off','German troops reach Lake Ladoga on September 8. The city will be starved, not stormed.',['leningrad','riga','demyansk'],['18th Army','16th Army','4th Panzer','Leningrad Front','Finnish Army'],[]],
+'Kiev and Rostov',
 [772.25,'1941-08-22','1941-09-15',12,'The trap at Kiev','Guderian drives south and Kleist drives north. They meet near Lokhvitsa, far behind the city.',['kiev','lokhvitsa','kremenchug','glukhov'],['2nd Panzer','1st Panzer','6th Army','17th Army','Southwestern Front'],[]],
-[767.6,'1941-08-22','1941-09-30',8,'Leningrad cut off','Meanwhile in the north: German troops reach Lake Ladoga on September 8. The city will be starved, not stormed.',['leningrad','riga','demyansk'],['18th Army','16th Army','4th Panzer','Leningrad Front','Finnish Army'],[]],
+[774,'1941-11-10','1941-11-21',7,'Rostov taken','Kleist reaches the mouth of the Don.',['rostov','taganrog','mariupol','stalingrad'],['1st Panzer','17th Army','Southern Front'],[]],
+[774.1,'1941-11-22','1941-12-02',8,'Rostov lost','A week later he is thrown back to the Mius. Hitler dismisses Rundstedt.',['rostov','taganrog','mariupol','shakhty'],['1st Panzer','Southern Front'],[]],
+'Moscow',
 [772.65,'1941-09-16','1941-10-01',7,'The tanks come back','Hoepner\u2019s armor moves from Leningrad and Guderian\u2019s from the Ukraine, for one more drive on Moscow.',['smolensk','moscow','glukhov','bryansk','demyansk'],['4th Panzer','3rd Panzer','2nd Panzer','Western Front','Reserve Front'],[]],
 [773.15,'1941-10-02','1941-10-14',12,'Typhoon','The front breaks open. Orel falls, and Soviet armies are surrounded at Vyazma and Bryansk.',['vyazma','bryansk','orel','moscow','kalinin'],['2nd Panzer','4th Panzer','3rd Panzer','4th Army','9th Army','Western Front'],[]],
 [773.35,'1941-10-15','1941-11-15',9,'Into the mud','The rain stops the advance. German tanks are within forty miles of the capital.',['moscow','kalinin','tula','vyazma','orel'],['2nd Panzer','4th Panzer','3rd Panzer','4th Army','Western Front','Kalinin Front'],[]],
-[774,'1941-11-10','1941-11-21',7,'Rostov taken','Far to the south, Kleist reaches the mouth of the Don.',['rostov','taganrog','mariupol','stalingrad'],['1st Panzer','17th Army','Southern Front'],[]],
-[774.1,'1941-11-22','1941-12-02',8,'Rostov lost','A week later he is thrown back to the Mius. Hitler dismisses Rundstedt.',['rostov','taganrog','mariupol','shakhty'],['1st Panzer','Southern Front'],[]],
-[776.55,'1941-11-16','1941-12-05',12,'The last heave','The clock goes back to November 16. The armies push to within twenty miles of Moscow and can go no farther.',['moscow','klin','tula','naro'],['3rd Panzer','4th Panzer','4th Army','2nd Panzer','Western Front','New armies'],[]],
+[776.55,'1941-11-16','1941-12-05',12,'The last heave','The armies push to within twenty miles of Moscow and can go no farther.',['moscow','klin','tula','naro'],['3rd Panzer','4th Panzer','4th Army','2nd Panzer','Western Front','New armies'],[]],
 [777.4,'1941-12-06','1941-12-31',12,'Zhukov\u2019s counterattack','Fresh Soviet armies strike north and south of the city. Klin, Kalinin and Kaluga are retaken.',['moscow','klin','kalinin','tula','kaluga','rzhev'],['Western Front','Kalinin Front','New armies','3rd Panzer','4th Panzer','4th Army','2nd Panzer','9th Army'],[]],
-[781.65,'1942-01-02','1942-02-28',12,'Winter battles','Soviet troops push deep behind Rzhev and Vyazma. Hitler orders the armies to hold, and the front freezes.',['moscow','rzhev','vyazma','sukhinichi','demyansk'],['Western Front','Kalinin Front','Northwestern Front','9th Army','4th Army','2nd Panzer','4th Panzer'],[]]
+[781.65,'1942-01-02','1942-02-28',12,'Winter battles','Soviet troops push deep behind Rzhev and Vyazma. Hitler orders the armies to hold, and the front freezes.',['moscow','rzhev','vyazma','sukhinichi','demyansk'],['Western Front','Kalinin Front','Northwestern Front','9th Army','4th Army','2nd Panzer','4th Panzer'],[]],
 ];
 const people = {
 hitler: ['Hitler', 'G', [
